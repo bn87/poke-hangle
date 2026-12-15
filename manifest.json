@@ -1,0 +1,28 @@
+{
+  "name": "포켓몬 한글 마스터",
+  "short_name": "포켓몬 한글",
+  "description": "수민이의 포켓몬 한글 대모험 — 글자·낱말·타자 놀이",
+  "lang": "ko",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "fullscreen", "browser"],
+  "orientation": "any",
+  "background_color": "#232c37",
+  "theme_color": "#232c37",
+  "icons": [
+    {
+      "src": "apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

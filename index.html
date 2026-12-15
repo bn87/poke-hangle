@@ -1,0 +1,856 @@
+<!DOCTYPE html>
+<!-- v3 2026-12-14 · 스토어급 메인 · 관장 일러스트 8명 · 마을 산책 -->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#232c37">
+<title>⚡ 포켓몬 한글 마스터</title>
+<link rel="stylesheet" href="style.css">
+<!-- 아이패드 홈 화면 앱(PWA) 설정 · 2026-12-15 -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="포켓몬 한글">
+<meta name="application-name" content="포켓몬 한글">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="180x180" href="apple-touch-icon.png">
+<link rel="stylesheet" href="pinlock.css">
+<script>try{if(localStorage.getItem('poke_hangul_pin_ok')!=='8711'){document.documentElement.className+=' pk-locked';}}catch(e){document.documentElement.className+=' pk-locked';}</script>
+</head>
+<body>
+<div id="pk-pinlock" role="dialog" aria-modal="true" aria-label="부모님 확인">
+  <div class="pl-ball" aria-hidden="true"></div>
+  <h1 class="pl-title">부모님 확인</h1>
+  <p class="pl-sub">숫자 4개를 눌러 주세요</p>
+  <div class="pl-dots"><i></i><i></i><i></i><i></i></div>
+  <div class="pl-pad"></div>
+  <div class="pl-msg" aria-live="polite"></div>
+</div>
+<script src="pinlock.js"></script>
+<svg id="pk-sprite" aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0;overflow:hidden">
+  <symbol id="ico-card" viewBox="0 0 44 58">
+    <rect x="2" y="2" width="40" height="54" rx="7" fill="#2f6fd0" stroke="#132a56" stroke-width="3"/>
+    <rect x="6" y="6" width="32" height="46" rx="4" fill="#3d85e6"/>
+    <rect x="6" y="6" width="32" height="46" rx="4" fill="none" stroke="#ffe9a0" stroke-width="1.6"/>
+    <circle cx="22" cy="30" r="10" fill="#fff" stroke="#132a56" stroke-width="2.2"/>
+    <path d="M12 30a10 10 0 0 1 20 0z" fill="#e8462b" stroke="#132a56" stroke-width="2.2" stroke-linejoin="round"/>
+    <path d="M12 30h20" stroke="#132a56" stroke-width="2.2"/>
+    <circle cx="22" cy="30" r="3" fill="#fff" stroke="#132a56" stroke-width="1.8"/>
+    <path d="M34 8l1.05 2.45L37.5 11.5l-2.45 1.05L34 15l-1.05-2.45L30.5 11.5l2.45-1.05z" fill="#ffd24a"/>
+  </symbol>
+  <symbol id="ico-ball" viewBox="0 0 64 64">
+    <circle cx="32" cy="33" r="21" fill="#fff" stroke="#132a56" stroke-width="4"/>
+    <path d="M11 33a21 21 0 0 1 42 0z" fill="#e8462b" stroke="#132a56" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M11 33h42" stroke="#132a56" stroke-width="4"/>
+    <circle cx="32" cy="33" r="7" fill="#fff" stroke="#132a56" stroke-width="3.5"/>
+    <path d="M52 8l1.6 3.9L57.5 13.5l-3.9 1.6L52 19l-1.6-3.9L46.5 13.5l3.9-1.6z" fill="#ffd24a"/>
+    <circle cx="10" cy="52" r="2.4" fill="#ffd24a"/>
+  </symbol>
+</svg>
+<div id="app">
+
+  <header class="hud">
+    <span class="ball"></span>
+    <span class="brand">포켓몬 <i>한글</i> 마스터</span>
+    <button class="hudexit" id="btn-exit" hidden aria-label="배틀 그만하기"><span aria-hidden="true">←</span> 나가기</button>
+    <button class="gear" id="btn-editor" aria-label="부모님 설정">⚙️</button>
+  </header>
+
+  <div class="wallet">
+    <div class="w" title="사탕"><span class="wr"><span class="wi">🍬</span><b id="w-candy">0</b></span><span class="wl">사탕</span></div>
+    <div class="w" title="몬스터볼"><span class="wr"><span class="wi">🔴</span><b id="w-balls">0</b></span><span class="wl">볼</span></div>
+    <div class="w" title="배지"><span class="wr"><span class="wi">🏅</span><b id="w-badges">0/8</b></span><span class="wl">배지</span></div>
+    <div class="w" title="도감"><span class="wr"><span class="wi">📖</span><b id="w-dex">0/154</b></span><span class="wl">도감</span></div>
+    <div class="w" title="카드첩"><span class="wr"><span class="wi"><svg class="ico"><use href="#ico-card"/></svg></span><b id="w-cards">0</b></span><span class="wl">카드</span></div>
+  </div>
+
+  <!-- ============ BATTLE ============ -->
+  <section class="view" id="v-battle">
+
+    <div class="start" id="start">
+
+      <!-- ===== 히어로: 파트너 포켓몬 스테이지 ===== -->
+      <div class="hero" id="hero">
+        <svg class="hero-bg" viewBox="0 0 360 300" preserveAspectRatio="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="hSky" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#7fd0ff"/><stop offset=".45" stop-color="#bfeaff"/>
+              <stop offset=".72" stop-color="#e8f9ff"/><stop offset="1" stop-color="#eefbe2"/>
+            </linearGradient>
+            <linearGradient id="hHill1" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#bfe9a0"/><stop offset="1" stop-color="#92d273"/>
+            </linearGradient>
+            <linearGradient id="hHill2" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#9ad97b"/><stop offset="1" stop-color="#6fc355"/>
+            </linearGradient>
+            <linearGradient id="hGround" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#8cd36b"/><stop offset="1" stop-color="#61b449"/>
+            </linearGradient>
+            <radialGradient id="hSun" cx=".5" cy=".5" r=".5">
+              <stop offset="0" stop-color="#fffbe0"/><stop offset=".55" stop-color="#fff2a8" stop-opacity=".95"/>
+              <stop offset="1" stop-color="#fff2a8" stop-opacity="0"/>
+            </radialGradient>
+          </defs>
+          <rect width="360" height="300" fill="url(#hSky)"/>
+          <circle cx="300" cy="86" r="52" fill="url(#hSun)"/>
+          <circle cx="300" cy="86" r="21" fill="#ffe069"/>
+          <circle cx="300" cy="86" r="21" fill="none" stroke="#ffd23c" stroke-width="3" opacity=".55"/>
+          <g fill="#ffffff" opacity=".92">
+            <ellipse cx="66" cy="74" rx="34" ry="17"/><ellipse cx="92" cy="66" rx="24" ry="14"/>
+            <ellipse cx="44" cy="80" rx="20" ry="11"/>
+          </g>
+          <g fill="#ffffff" opacity=".7">
+            <ellipse cx="196" cy="38" rx="24" ry="11"/><ellipse cx="214" cy="33" rx="16" ry="9"/>
+          </g>
+          <path d="M0 214 C 52 176 108 224 168 198 C 228 172 296 214 360 186 L360 300 L0 300Z" fill="url(#hHill1)"/>
+          <path d="M0 244 C 64 224 128 252 196 236 C 258 222 314 246 360 232 L360 300 L0 300Z" fill="url(#hHill2)"/>
+          <path d="M0 268 C 90 258 150 274 230 266 C 292 260 330 270 360 264 L360 300 L0 300Z" fill="url(#hGround)"/>
+          <g fill="#4f9e3d" opacity=".35">
+            <ellipse cx="40" cy="290" rx="26" ry="5"/><ellipse cx="320" cy="286" rx="22" ry="4"/>
+          </g>
+        </svg>
+        <i class="hero-cloud hc1" aria-hidden="true"></i>
+        <i class="hero-cloud hc2" aria-hidden="true"></i>
+
+        <div class="hero-top">
+          <span class="hero-logo"><i>⚡</i>한글 마스터</span>
+          <button class="hero-goal" id="v2goalchip">🎯 오늘 0/2회</button>
+        </div>
+
+        <div class="hero-bubble" id="hero-bubble">안녕! 오늘도 <br>한글 모험 떠나자!</div>
+
+        <div class="hero-stage">
+          <button class="hero-mon" id="hero-mon" aria-label="파트너 포켓몬">
+            <span class="hero-glow" aria-hidden="true"></span>
+            <img id="hero-img" alt="">
+            <span class="hero-shadow" aria-hidden="true"></span>
+          </button>
+          <span class="hero-name" id="hero-name">피카츄</span>
+        </div>
+        <i class="hero-sprk sp1" aria-hidden="true">✨</i>
+        <i class="hero-sprk sp2" aria-hidden="true">✨</i>
+        <i class="hero-sprk sp3" aria-hidden="true">✨</i>
+      </div>
+
+      <!-- ===== 오늘의 모험 + 단계 선택 ===== -->
+      <div class="advrow">
+        <button class="advbtn" id="btn-adventure">
+          <span class="advplay">▶</span>
+          <span class="advtxt"><b>오늘의 모험</b><small id="adv-sub">연습 · 무제한 · 6문제</small></span>
+        </button>
+        <button class="stagechip" id="adv-stage" aria-label="단계 고르기">
+          <span class="stgtop"><em class="stgico" id="adv-stage-ico">ㄱ</em><b id="adv-stage-no">1단계</b></span>
+          <span id="adv-stage-name">자음 탐험</span><i class="caret">▾</i>
+        </button>
+      </div>
+      <div class="modesw" id="adv-mode" role="group" aria-label="풀이 방식">
+        <button data-advm="practice"><span class="msi">🌿</span><b>연습</b><small>무제한</small></button>
+        <button data-advm="challenge"><span class="msi">⏱️</span><b>도전</b><small>25초</small></button>
+      </div>
+      <div class="advice" id="v2advice" hidden></div>
+
+      <!-- ===== 2×2 놀이 카드 ===== -->
+      <div class="playgrid">
+        <button class="play3 p-merge" data-play="merge">
+          <span class="pi"><svg class="pico" viewBox="0 0 64 64" aria-hidden="true">
+            <rect x="0" y="12" width="24" height="40" rx="7" fill="#f3e9ff" stroke="#5a3193" stroke-width="2.2"/>
+            <text x="12" y="43" text-anchor="middle" font-family="Jua,sans-serif" font-size="26" fill="#4b2a7a">ㄱ</text>
+            <text x="32" y="42" text-anchor="middle" font-family="Jua,sans-serif" font-size="21" fill="#7a52b8">+</text>
+            <rect x="40" y="12" width="24" height="40" rx="7" fill="#f3e9ff" stroke="#5a3193" stroke-width="2.2"/>
+            <text x="52" y="43" text-anchor="middle" font-family="Jua,sans-serif" font-size="26" fill="#4b2a7a">ㅏ</text>
+          </svg></span><b>글자 합체</b><small>자음·모음 글자 만들기</small>
+        </button>
+        <button class="play3 p-word" data-play="word">
+          <span class="pi"><svg class="pico" viewBox="0 0 64 64" aria-hidden="true">
+            <circle cx="17" cy="25" r="13.5" fill="#e8462b"/>
+            <circle cx="12.5" cy="20" r="4" fill="#ff9280" opacity=".75"/>
+            <path d="M17 13 C18 7 22 5 26 4" fill="none" stroke="#4f9e3d" stroke-width="3" stroke-linecap="round"/>
+            <ellipse cx="26" cy="8" rx="6.5" ry="3.6" fill="#69c74e" stroke="#3d8a2f" stroke-width="1.6"/>
+            <rect x="35" y="14" width="27" height="23" rx="6" fill="#fffdf7" stroke="#22743a" stroke-width="2.8"/>
+            <text x="48.5" y="31" text-anchor="middle" font-family="Jua,sans-serif" font-size="12.5" fill="#1c5c2e">사과</text>
+            <path d="M29 32 h5" stroke="#22743a" stroke-width="2.4" stroke-linecap="round"/>
+          </svg></span><b>낱말 놀이</b><small>그림·읽기·빈칸·소리·순서</small>
+        </button>
+        <button class="play3 p-type" data-play="type">
+          <span class="pi"><svg class="pico" viewBox="0 0 64 64" aria-hidden="true">
+            <rect x="11" y="5" width="42" height="36" rx="9" fill="#fffdf7" stroke="#144a8c" stroke-width="3"/>
+            <text x="32" y="32" text-anchor="middle" font-family="Jua,sans-serif" font-size="25" fill="#144a8c">ㄱ</text>
+            <rect x="3" y="46" width="58" height="13" rx="5" fill="#dbeafb" stroke="#144a8c" stroke-width="2.4"/>
+            <g fill="#8fb8dd">
+              <rect x="8" y="50" width="9" height="5" rx="2"/><rect x="20" y="50" width="9" height="5" rx="2"/>
+              <rect x="32" y="50" width="9" height="5" rx="2" fill="#ffd24a"/>
+              <rect x="44" y="50" width="12" height="5" rx="2"/>
+            </g>
+          </svg></span><b>타자 놀이</b><small>한 글자 · 낱말 받아쓰기</small>
+        </button>
+        <button class="play3 p-gym" id="btn-play-gym">
+          <span class="pi"><svg class="pico" viewBox="0 0 64 64" aria-hidden="true">
+            <path d="M23 7h7l5 15h-7z" fill="#e8462b"/>
+            <path d="M41 7h-7l-5 15h7z" fill="#2f6fd0"/>
+            <circle cx="32" cy="39" r="17" fill="#ffd24a" stroke="#8a3410" stroke-width="3"/>
+            <circle cx="32" cy="39" r="10.5" fill="#fff3c4"/>
+            <text x="32" y="46" text-anchor="middle" font-family="Jua,sans-serif" font-size="17" fill="#8a3410">8</text>
+          </svg></span><b>체육관 도장깨기</b><small>관장 8명 · <i id="play-gym-badge">0/8 배지</i></small>
+        </button>
+      </div>
+    </div>
+
+    <div class="bstage" id="bstage" hidden>
+      <canvas id="fx"></canvas>
+      <div class="trainer" id="gym-trainer" hidden></div>
+      <div class="gymsay" id="gym-say" hidden></div>
+      <div class="combo" id="combo"></div>
+      <div class="foe" id="foe">
+        <div class="fname"><b id="foe-name">???</b><span class="lv" id="foe-lv">Lv.5</span></div>
+        <div class="hp" id="foe-hpwrap"><i id="foe-hp"></i></div>
+      </div>
+      <div class="foefig" id="foefig">
+        <img id="foe-img" alt="">
+        <div class="dmg" id="dmg">-3</div>
+      </div>
+      <div class="ally" id="ally">
+        <img id="ally-img" alt="">
+        <div class="ainfo"><b id="ally-name">피카츄</b><div class="hearts" id="hearts"></div></div>
+      </div>
+    </div>
+
+    <div class="play" id="play" hidden>
+      <div class="v2top">
+        <div class="v2dots" id="v2dots" hidden></div>
+      </div>
+      <div class="qbar" id="qbar">
+        <span class="qbar-title" id="qbar-title"></span>
+        <button class="qbar-spk" id="qbar-spk" aria-label="다시 듣기" title="다시 듣기">
+          <svg class="rspk" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 9.2h3.4L12.4 5v14L7.4 14.8H4z" fill="currentColor"/>
+            <path d="M15.6 8.4a5 5 0 0 1 0 7.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            <path d="M18.4 5.6a8.6 8.6 0 0 1 0 12.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </button>
+        <div class="qside">
+          <div class="timer" id="timer">
+            <svg viewBox="0 0 44 44"><circle class="bg" cx="22" cy="22" r="19"></circle><circle class="fg" id="ring" cx="22" cy="22" r="19"></circle></svg>
+            <b id="timer-num">12</b>
+            <small class="tcap" id="timer-cap">초</small>
+          </div>
+          <div class="movechip" id="movechip">몸통박치기</div>
+        </div>
+      </div>
+      <div class="qrow">
+        <div class="wcard" id="wcard">
+          <img id="wimg" alt="">
+          <div class="qhint" id="qhint" hidden>?</div>
+          <!-- 듣기형 문제(소리 듣고 고르기·그림 없는 빈칸)의 빈 그림 자리 — 큼직한 듣기 안내 -->
+          <div class="wlisten" id="wlisten" hidden>
+            <div class="wlbadge" aria-hidden="true">
+              <span class="wlring"></span>
+              <svg class="wlspk" viewBox="0 0 24 24">
+                <path d="M4 9.2h3.4L12.4 5v14L7.4 14.8H4z" fill="currentColor"/>
+                <path class="wv wv1" d="M15.6 8.4a5 5 0 0 1 0 7.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                <path class="wv wv2" d="M18.4 5.6a8.6 8.6 0 0 1 0 12.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+              </svg>
+            </div>
+            <div class="wltxt" id="wlisten-txt">소리를 잘 들어 봐!</div>
+            <div class="wlsub" id="wlisten-sub">귀를 쫑긋! 다시 듣기를 눌러도 돼</div>
+            <img class="wlmon" id="wlisten-mon" alt="">
+          </div>
+        </div>
+      </div>
+      <div class="spkwrap" id="spkwrap">
+        <button class="replay" id="spk" aria-label="다시 듣기" title="다시 듣기">
+          <svg class="rspk" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 9.2h3.4L12.4 5v14L7.4 14.8H4z" fill="currentColor"/>
+            <path d="M15.6 8.4a5 5 0 0 1 0 7.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            <path d="M18.4 5.6a8.6 8.6 0 0 1 0 12.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg><span class="spklbl">다시 듣기</span>
+        </button>
+      </div>
+      <div class="v2q" id="v2q" hidden></div>
+      <div class="v2tip" id="v2tip" hidden></div>
+      <div class="choices" id="choices"></div>
+      <div class="tools">
+        <button class="tool" id="btn-hint" title="힌트" aria-label="힌트"><i class="tci">💡</i><span class="tlbl">힌트</span></button>
+        <button class="tool" id="btn-drop" title="하나 지우기" aria-label="하나 지우기"><i class="tci">🧹</i><span class="tlbl">하나 지우기</span></button>
+        <button class="tool ghost" id="btn-run" hidden title="나가기" aria-label="나가기"><i class="tci">🚪</i><span class="tlbl">나가기</span></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ RANCH / DEX ============ -->
+  <section class="view" id="v-ranch" hidden>
+    <div class="seg">
+      <button id="seg-ranch" data-seg="ranch" class="on">🏘️ 우리 마을</button>
+      <button id="seg-dex" data-seg="dex">📖 도감</button>
+      <button id="seg-card" data-seg="card"><svg class="ico"><use href="#ico-card"/></svg> 카드첩</button>
+    </div>
+    <div class="ranchwrap" id="ranchwrap">
+      <div class="ranch" id="ranch">
+        <!-- 위에서 내려다보는 마을: 좁은 먼 하늘 + 잔디밭 + 길 -->
+        <div class="rsky"></div>
+        <div class="rground"></div>
+        <svg class="rpaths" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+          <g class="rout" fill="none" stroke-linecap="round" stroke-linejoin="round">
+            <path vector-effect="non-scaling-stroke" d="M13 19 C21 28 34 37 45 42"/>
+            <path vector-effect="non-scaling-stroke" d="M87 19 C79 28 66 37 55 42"/>
+            <path vector-effect="non-scaling-stroke" d="M50 50 L50 99"/>
+            <path vector-effect="non-scaling-stroke" d="M50 78 C38 86 26 91 14 94"/>
+            <path vector-effect="non-scaling-stroke" d="M50 78 C62 86 74 91 86 94"/>
+          </g>
+          <ellipse class="rp-plaza" cx="50" cy="44" rx="20" ry="12.5"/>
+          <g class="rin" fill="none" stroke-linecap="round" stroke-linejoin="round">
+            <ellipse vector-effect="non-scaling-stroke" cx="50" cy="44" rx="20" ry="12.5"/>
+            <path vector-effect="non-scaling-stroke" d="M13 19 C21 28 34 37 45 42"/>
+            <path vector-effect="non-scaling-stroke" d="M87 19 C79 28 66 37 55 42"/>
+            <path vector-effect="non-scaling-stroke" d="M50 50 L50 99"/>
+            <path vector-effect="non-scaling-stroke" d="M50 78 C38 86 26 91 14 94"/>
+            <path vector-effect="non-scaling-stroke" d="M50 78 C62 86 74 91 86 94"/>
+          </g>
+        </svg>
+        <div class="rdeco" aria-hidden="true">
+          <i class="rfence l"></i><i class="rfence r"></i>
+          <i class="rtree a"></i><i class="rtree b"></i><i class="rtree c"></i><i class="rtree d"></i>
+          <i class="rbush a"></i><i class="rbush b"></i><i class="rbush c"></i><i class="rbush d"></i>
+          <i class="rflower a"></i><i class="rflower b"></i><i class="rflower c"></i>
+        </div>
+
+        <!-- 포켓몬을 눌러 보라는 안내 칩 -->
+        <div class="rhint" id="ranch-hint"><i aria-hidden="true">👆</i>포켓몬을 눌러 봐!</div>
+
+        <!-- 병원 건물 -->
+        <button class="bld hosp" id="btn-hosp" aria-label="포켓몬 병원">
+          <svg viewBox="0 0 120 112" aria-hidden="true">
+            <defs>
+              <linearGradient id="hRoof" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#ff7a63"/><stop offset="1" stop-color="#c8341c"/>
+              </linearGradient>
+              <linearGradient id="hWall" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#fffdf6"/><stop offset="0.55" stop-color="#f6ecdc"/><stop offset="1" stop-color="#e3d3bd"/>
+              </linearGradient>
+            </defs>
+            <ellipse cx="60" cy="105" rx="46" ry="7" fill="rgba(40,70,40,.16)"/>
+            <rect x="14" y="46" width="92" height="58" rx="7" fill="url(#hWall)" stroke="#8a7358" stroke-width="2.4"/>
+            <path d="M8 48 60 16l52 32z" fill="url(#hRoof)" stroke="#8c2314" stroke-width="2.4" stroke-linejoin="round"/>
+            <path d="M22 44 60 22l38 22" fill="none" stroke="#ffb3a2" stroke-width="2" opacity=".7"/>
+            <rect x="50" y="6" width="20" height="20" rx="4" fill="#fff" stroke="#b3371f" stroke-width="2.2"/>
+            <path d="M58 10h4v6h6v4h-6v6h-4v-6h-6v-4h6z" fill="#e8462b"/>
+            <rect x="52" y="72" width="16" height="32" rx="3" fill="#bfe6ff" stroke="#5b7f96" stroke-width="2"/>
+            <path d="M52 88h16" stroke="#5b7f96" stroke-width="1.6"/>
+            <rect x="24" y="62" width="18" height="16" rx="3" fill="#cdeaff" stroke="#5b7f96" stroke-width="2"/>
+            <rect x="78" y="62" width="18" height="16" rx="3" fill="#cdeaff" stroke="#5b7f96" stroke-width="2"/>
+            <path d="M33 62v16M24 70h18M87 62v16M78 70h18" stroke="#8fbfdc" stroke-width="1.4"/>
+            <rect x="30" y="46" width="60" height="13" rx="4" fill="#2f6fd0" stroke="#1c478a" stroke-width="2"/>
+            <text x="60" y="56" font-size="9.5" font-family="Jua,sans-serif" fill="#fff" text-anchor="middle">포켓몬 병원</text>
+            <circle cx="60" cy="30" r="6.5" fill="#ffe9a0" stroke="#b3371f" stroke-width="1.6" opacity=".95"/>
+          </svg>
+          <i class="hb" id="hosp-badge" hidden>0</i>
+          <b class="blbl">병원</b>
+        </button>
+
+        <!-- 몬스터볼 상점 -->
+        <button class="bld shop" id="btn-shop" aria-label="몬스터볼 상점">
+          <svg viewBox="0 0 120 112" aria-hidden="true">
+            <defs>
+              <linearGradient id="sWall" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#dfeaf6"/>
+              </linearGradient>
+              <linearGradient id="ballTop" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#ff6a4d"/><stop offset="1" stop-color="#c92c14"/>
+              </linearGradient>
+            </defs>
+            <ellipse cx="60" cy="105" rx="46" ry="7" fill="rgba(40,70,40,.16)"/>
+            <rect x="12" y="52" width="96" height="52" rx="7" fill="url(#sWall)" stroke="#7d8fa0" stroke-width="2.4"/>
+            <path d="M6 52h108l-6-12H12z" fill="#4f8fe0" stroke="#2a5c9e" stroke-width="2"/>
+            <!-- 몬스터볼 지붕 -->
+            <circle cx="60" cy="34" r="25" fill="#fff" stroke="#2c3340" stroke-width="2.6"/>
+            <path d="M35 34a25 25 0 0 1 50 0z" fill="url(#ballTop)" stroke="#2c3340" stroke-width="2.6" stroke-linejoin="round"/>
+            <path d="M35 34h50" stroke="#2c3340" stroke-width="2.6"/>
+            <circle cx="60" cy="34" r="8" fill="#fff" stroke="#2c3340" stroke-width="2.4"/>
+            <circle cx="60" cy="34" r="3.4" fill="#ffe9a0" stroke="#2c3340" stroke-width="1.4"/>
+            <!-- 차양 -->
+            <path d="M16 52h88v10H16z" fill="#fff"/>
+            <path d="M16 52h11v10H16zM38 52h11v10H38zM60 52h11v10H60zM82 52h11v10H82z" fill="#e8462b"/>
+            <rect x="50" y="72" width="20" height="32" rx="3" fill="#bfe6ff" stroke="#5b7f96" stroke-width="2"/>
+            <path d="M60 72v32" stroke="#5b7f96" stroke-width="1.6"/>
+            <rect x="22" y="70" width="18" height="16" rx="3" fill="#cdeaff" stroke="#5b7f96" stroke-width="2"/>
+            <rect x="80" y="70" width="18" height="16" rx="3" fill="#cdeaff" stroke="#5b7f96" stroke-width="2"/>
+            <rect x="30" y="63" width="60" height="12" rx="4" fill="#ffe9a0" stroke="#b8860b" stroke-width="1.8"/>
+            <text x="60" y="72" font-size="9" font-family="Jua,sans-serif" fill="#7a5600" text-anchor="middle">볼 상점</text>
+          </svg>
+          <b class="blbl">상점</b>
+        </button>
+
+        <!-- 가운데 광장 · 잠옷 수민 분수대 -->
+        <div class="plaza" id="plaza">
+          <svg class="fount" viewBox="0 0 150 118" aria-hidden="true">
+            <defs>
+              <linearGradient id="stone" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#f4f0e6"/><stop offset="0.5" stop-color="#d9d2c3"/><stop offset="1" stop-color="#a89f8c"/>
+              </linearGradient>
+              <linearGradient id="water" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#c8f2ff"/><stop offset="0.5" stop-color="#63c6f0"/><stop offset="1" stop-color="#2b8fd6"/>
+              </linearGradient>
+              <linearGradient id="jet" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#ffffff" stop-opacity=".95"/><stop offset="1" stop-color="#8fe3ff" stop-opacity=".55"/>
+              </linearGradient>
+              <filter id="bronze" x="-20%" y="-20%" width="140%" height="140%">
+                <feColorMatrix type="saturate" values="0.25"/>
+                <feComponentTransfer>
+                  <feFuncR type="linear" slope="1.18" intercept="0.10"/>
+                  <feFuncG type="linear" slope="1.02" intercept="0.06"/>
+                  <feFuncB type="linear" slope="0.62" intercept="0.02"/>
+                </feComponentTransfer>
+              </filter>
+            </defs>
+            <!-- 바닥 광장 -->
+            <ellipse cx="75" cy="104" rx="66" ry="13" fill="#cfc7b5" stroke="#9d947f" stroke-width="2"/>
+            <ellipse cx="75" cy="102" rx="58" ry="10.5" fill="#e7e0cf"/>
+            <ellipse cx="75" cy="101" rx="48" ry="8" fill="#d7cfbb" opacity=".8"/>
+            <!-- 분수 물그릇 -->
+            <ellipse cx="75" cy="92" rx="42" ry="14" fill="url(#water)" stroke="#8fb6c9" stroke-width="2.4"/>
+            <ellipse cx="75" cy="89" rx="38" ry="11" fill="none" stroke="#ffffff" stroke-width="1.6" opacity=".8"/>
+            <ellipse cx="64" cy="86" rx="12" ry="3.4" fill="#ffffff" opacity=".5"/>
+            <!-- 기둥 · 넓은 단상 -->
+            <path d="M65 68h20l-2 23H67z" fill="url(#stone)" stroke="#8f8776" stroke-width="1.8"/>
+            <path d="M57 63h36l-4 7H61z" fill="#efe9db" stroke="#8f8776" stroke-width="1.6"/>
+            <ellipse cx="75" cy="62" rx="19" ry="5.6" fill="#f7f2e6" stroke="#8f8776" stroke-width="1.6"/>
+            <ellipse cx="75" cy="62" rx="13" ry="3.6" fill="#e6dec9" opacity=".9"/>
+            <!-- 잠옷 수민 동상 (발이 단상 안쪽에 깊숙이) -->
+            <ellipse cx="75" cy="62.5" rx="8.5" ry="2.6" fill="rgba(70,60,40,.3)"/>
+            <image id="statue-img" x="38" y="-1" width="74" height="63" preserveAspectRatio="xMidYMax meet"
+                   href="data:image/png;base64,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"/>
+            <!-- 손끝 물줄기 -->
+            <path class="jet j1" d="M57 34 C42 25 26 44 24 88" fill="none" stroke="url(#jet)" stroke-width="3.4" stroke-linecap="round"/>
+            <path class="jet j2" d="M93 34 C108 25 124 44 126 88" fill="none" stroke="url(#jet)" stroke-width="3.4" stroke-linecap="round"/>
+            <path class="jet j3" d="M75 16 C75 10 75 8 75 6" fill="none" stroke="url(#jet)" stroke-width="2.6" stroke-linecap="round"/>
+            <circle class="drop d1" cx="54" cy="38" r="2.2" fill="#dff8ff"/>
+            <circle class="drop d2" cx="51" cy="41" r="2.6" fill="#dff8ff"/>
+            <circle class="drop d3" cx="57" cy="43" r="2" fill="#dff8ff"/>
+            <circle class="drop d4" cx="96" cy="38" r="2.4" fill="#dff8ff"/>
+            <circle class="drop d5" cx="99" cy="41" r="1.8" fill="#dff8ff"/>
+            <circle class="drop d6" cx="93" cy="43" r="2.2" fill="#dff8ff"/>
+          </svg>
+          <span class="psign">잠옷 수민 광장</span>
+        </div>
+
+        <div class="empty" id="ranch-empty" hidden>
+          <b>아직 잡은 포켓몬이 없어요</b>
+          <small>배틀에서 낱말을 맞히고<br>볼을 던져 친구를 만들어 보자!</small>
+        </div>
+      </div>
+    </div>
+    <div class="ranchwrap" id="dexwrap" hidden style="flex-direction:column">
+      <div class="dexbar"><span id="dex-count">0 / 151</span><span id="dex-badges">배지 0 / 8</span></div>
+      <div class="dex" id="dex"><div class="dexgrid" id="dexgrid"></div></div>
+    </div>
+    <div class="ranchwrap" id="cardwrap" hidden style="flex-direction:column">
+      <div class="cbar"><span id="card-count">0장 모음</span><span id="card-grade-sum"></span></div>
+      <div class="cfilters" id="cfilters"></div>
+      <div class="cgrid" id="cgrid"></div>
+      <button class="cprint" id="c-print">🖨️ A4 16장 출력</button>
+    </div>
+  </section>
+
+  <!-- ============ TYPING ============ -->
+  <section class="view" id="v-type" hidden>
+    <div class="tbar">
+      <span class="tbar-title" id="t-title">한 글자를 쳐 봐요</span>
+      <button class="tquit" id="t-quit" aria-label="타자 놀이 그만하기"><span aria-hidden="true">←</span> 나가기</button>
+    </div>
+    <div class="thead">
+      <button data-tlevel="1" class="on">초급 · 1글자</button>
+      <button data-tlevel="2">중급 · 2~3글자</button>
+      <button data-tlevel="3">상급 · 쌍자음</button>
+    </div>
+    <div class="thint" id="thint">
+      <span class="thl">힌트</span>
+      <span class="thauto" id="thauto">3초 뒤에 힌트가 나와요</span>
+    </div>
+    <div class="tw">
+      <div class="tmid">
+        <div class="tcard" id="t-card">
+          <img id="t-img" alt="" hidden>
+          <div class="tword" id="t-word"></div>
+          <div class="tmsg" id="t-msg" hidden></div>
+          <button class="tspk" id="t-spk" aria-label="다시 듣기" title="다시 듣기">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 9.2h3.4L12.4 5v14L7.4 14.8H4z" fill="currentColor"/>
+              <path d="M15.6 8.4a5 5 0 0 1 0 7.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+              <path d="M18.4 5.6a8.6 8.6 0 0 1 0 12.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+          </button>
+        </div>
+        <div class="tguide" id="t-guide"></div>
+        <div class="ttip" id="t-tip">글자를 하나씩 눌러봐요 · ⇧ 를 누른 뒤 쌍자음 키를 눌러요</div>
+      </div>
+      <div class="label" id="t-progress">0 / 5</div>
+      <div class="kk" id="kk"></div>
+    </div>
+  </section>
+
+  <!-- ============ GYM ============ -->
+  <section class="view" id="v-gym" hidden>
+    <div class="gyms" id="gyms"></div>
+  </section>
+
+  <nav class="tabs">
+    <button class="tab on" data-tab="battle"><span class="ti">⚔️</span><span>배틀</span></button>
+    <button class="tab" data-tab="ranch"><span class="ti">🏘️</span><span>마을</span></button>
+    <button class="tab" data-tab="gym"><span class="ti">🏅</span><span>체육관</span></button>
+    <button class="tab" data-tab="settings"><span class="ti">⚙️</span><span>설정</span></button>
+  </nav>
+
+  <!-- ============ OVERLAYS ============ -->
+  <div class="sheet" id="ov-catch" hidden>
+    <div class="panel">
+      <h2 id="catch-title">어떤 볼을 던질까?</h2>
+      <p id="catch-sub">이제 볼을 던져서 친구로 만들자!</p>
+      <div class="catchtot">전체 볼 <b id="c-all">0</b>개 <small>(위쪽 볼 숫자와 같아요)</small></div>
+      <div class="catchhint" id="catch-hint"></div>
+      <div class="balls">
+        <button class="bball" data-ball="m"><span class="dot m"></span><span><b>몬스터볼</b><small>남은 <i id="c-m">0</i>개</small></span></button>
+        <button class="bball" data-ball="s"><span class="dot s"></span><span><b>슈퍼볼</b><small>남은 <i id="c-s">0</i>개</small></span></button>
+        <button class="bball" data-ball="h"><span class="dot h"></span><span><b>하이퍼볼</b><small>남은 <i id="c-h">0</i>개</small></span></button>
+        <button class="bball" data-ball="x"><span class="dot x"></span><span><b>마스터볼</b><small>남은 <i id="c-x">0</i>개</small></span></button>
+      </div>
+      <button class="bigbtn ghost" id="catch-close">그만두기</button>
+    </div>
+  </div>
+
+  <div class="sheet" id="ov-caught" hidden>
+    <div class="panel">
+      <div class="reward">
+        <div class="rno" id="r-no">No.025</div>
+        <img id="r-img" alt="">
+        <div class="rname" id="r-name">피카츄</div>
+        <div class="rtags" id="r-tags"></div>
+        <div class="rgrade" id="r-grade" hidden>E</div>
+        <p id="r-msg">새로운 친구가 생겼어!</p>
+        <div class="v2name" id="v2name" hidden></div>
+        <button class="bigbtn" id="r-card"><svg class="ico"><use href="#ico-card"/></svg> 몬스터 카드 확인!</button>
+        <button class="bigbtn alt" id="r-go">계속 모험하기</button>
+        <button class="bigbtn ghost" id="r-partner">이 친구를 파트너로</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="sheet" id="ov-evolve" hidden>
+    <div class="panel">
+      <div class="evotext" id="evo-text">어? 진화한다!</div>
+      <div class="evo"><img id="evo-img" alt=""><div class="flash" id="evo-flash"></div></div>
+      <button class="bigbtn" id="evo-go" hidden>좋아!</button>
+    </div>
+  </div>
+
+  <div class="sheet" id="ov-mon" hidden>
+    <div class="panel">
+      <div class="reward">
+        <div class="rno" id="dm-no">No.025</div>
+        <img id="dm-img" alt="">
+        <div class="rname" id="dm-name">피카츄</div>
+        <div class="rtags" id="dm-tags"></div>
+        <p class="dmdesc" id="dm-desc"></p>
+        <div class="v2dexrow" id="v2dexrow" hidden></div>
+        <p id="dm-msg"></p>
+        <button class="bigbtn" id="dm-evo" hidden>🍬 진화하기</button>
+        <button class="bigbtn alt" id="dm-partner">⚔️ 파트너로 정하기</button>
+        <button class="bigbtn ghost" id="dm-close">닫기</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="sheet" id="ov-editor" hidden>
+    <div class="panel edpanel">
+      <button class="edx" id="ed-x" aria-label="닫기">✕</button>
+      <div id="ed-gate">
+        <h2>부모님 확인</h2>
+        <p id="ed-gateq">아이 옆에 계신가요? <br>계산을 맞히면 열려요.</p>
+        <div class="gate">
+          <div class="q" id="gate-q">7 + 8 = ?</div>
+          <div class="inp" id="gate-inp">&nbsp;</div>
+          <div class="pad" id="gate-pad"></div>
+        </div>
+        <button class="bigbtn ghost" id="ed-cancel">그냥 나가기</button>
+      </div>
+      <div id="ed-tools" hidden>
+        <div class="edhead"><h2>부모님 도구</h2></div>
+        <div class="edpages" id="v2set">
+
+          <div class="edsec"><b>📊 학습 리포트</b><small id="v2repsum">오늘의 학습을 한눈에</small></div>
+          <button class="bigbtn alt" id="v2openrep">학습 리포트 열기</button>
+
+          <div class="edsec"><b>시작 단계</b><small>지금 아이 수준에 맞는 단계를 골라 주세요</small></div>
+          <div class="stggrid" id="v2stages"></div>
+
+          <div class="edsec"><b>놀이 난이도</b><small>보기 개수</small></div>
+          <div class="seg2" id="v2choicen">
+            <button data-cn="2">처음 · 2개</button>
+            <button data-cn="3" class="on">익숙해요 · 3개</button>
+            <button data-cn="4">도전 · 4개</button>
+          </div>
+
+          <div class="edsec"><b>시간</b><small>문제 풀이 제한 시간</small></div>
+          <div class="seg2" id="v2mode">
+            <button data-m2="practice" class="on">연습 · 무제한</button>
+            <button data-m2="challenge">도전 · 25초</button>
+          </div>
+
+          <div class="edsec"><b>하루 목표</b><small>오늘의 모험 횟수</small></div>
+          <div class="seg2" id="v2goalset">
+            <button data-g2="run1">1회</button>
+            <button data-g2="run2" class="on">2회</button>
+            <button data-g2="run3">3회</button>
+            <button data-g2="run5">5회</button>
+          </div>
+
+          <div class="edsec"><b>한국어 음성</b><small id="v2v-ratelab">보통</small></div>
+          <div class="seg2" id="v2voicespd">
+            <button data-vr="0.75">천천히</button>
+            <button data-vr="1" class="on">보통</button>
+            <button data-vr="1.35">빠르게</button>
+          </div>
+          <button class="bigbtn alt" id="v2v-test">🔊 소리 확인</button>
+          <div class="ednote" id="v2v-avail"></div>
+
+          <div class="edsec"><b>기록 관리</b><small>학습 기록을 파일로 보관해요</small></div>
+          <div class="edtools">
+            <button id="v2data-backup">💾 백업 받기</button>
+            <button id="v2data-restore">📂 복원하기</button>
+            <button data-ed="resetlearn">🧹 학습 기록 초기화</button>
+            <button data-ed="reset" class="warn">🗑️ 전체 초기화</button>
+          </div>
+          <div class="ednote" id="v2datav"></div>
+
+          <div class="edsec"><b>부모님 보상</b><small>아이에게 선물해 주세요</small></div>
+          <div class="edtools">
+            <button data-ed="candy">🍬 사탕 +10</button>
+            <button data-ed="ball">🔴 몬스터볼 +5</button>
+            <button data-ed="hyper">🟡 하이퍼볼 +3</button>
+            <button data-ed="master">🟣 마스터볼 +1</button>
+            <button data-ed="dexall">📖 도감 전체 해금</button>
+            <button data-ed="cardall"><svg class="ico"><use href="#ico-card"/></svg> 카드 3등급 뽑기</button>
+          </div>
+          <div class="eddraw" id="ed-draw" hidden></div>
+        </div>
+        <button class="bigbtn ghost" id="ed-close">닫기</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="sheet" id="ov-play" hidden>
+    <div class="panel">
+      <h2 id="play-title">놀이</h2>
+      <p id="play-sub">하고 싶은 놀이를 골라요</p>
+      <div class="playlist" id="play-list"></div>
+      <button class="bigbtn ghost" id="play-close">닫기</button>
+    </div>
+  </div>
+
+  <div class="sheet" id="ov-stage" hidden>
+    <div class="panel stgpanel">
+      <div class="stghead">
+        <h2>어디로 떠날까?</h2>
+        <button class="stgx" id="ov-stage-x" aria-label="닫기">✕</button>
+      </div>
+      <p class="stgsub">가고 싶은 단계를 골라요</p>
+      <div class="stglist" id="stglist"></div>
+      <div class="stgfoot">
+        <div class="seg2 stgseg" id="stgmode">
+          <button data-stgm="practice" class="on">연습 · 무제한</button>
+          <button data-stgm="challenge">도전 · 25초</button>
+        </div>
+        <button class="bigbtn" id="stg-go">이 단계로 바로 시작</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="sheet" id="ov-msg" hidden>
+    <div class="panel">
+      <h2 id="msg-title">알림</h2>
+      <p id="msg-body"></p>
+      <button class="bigbtn" id="msg-ok">확인</button>
+      <button class="bigbtn ghost" id="msg-cancel" hidden>계속 놀기</button>
+    </div>
+  </div>
+
+
+  <div class="sheet" id="ov-gacha" hidden>
+    <div class="gstage" id="gstage">
+      <div class="gpack" id="gpack"><i class="gcrimp top"></i><span class="gmark"><svg class="ico"><use href="#ico-card"/></svg></span><b class="glbl">몬스터 카드 팩</b><i class="gshine"></i><i class="gcrimp bot"></i></div>
+      <div class="gcard" id="gcard" hidden>
+        <div class="gflip" id="gflip">
+          <div class="gface gback"><svg class="ico"><use href="#ico-ball"/></svg></div>
+          <div class="gface gfront" id="gfront"></div>
+        </div>
+      </div>
+      <div class="gburst" id="gburst"></div>
+      <div class="gstamp" id="gstamp"></div>
+      <div class="gactions" id="gactions" hidden>
+        <button class="bigbtn" id="g-go">계속 모험하기</button>
+        <button class="bigbtn alt" id="g-book"><svg class="ico"><use href="#ico-card"/></svg> 카드첩에서 보기</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="sheet" id="ov-card" hidden>
+    <div class="cview">
+      <div class="cbig" id="cbig"></div>
+      <div class="v2cardname" id="v2cardname"></div>
+      <div class="cinfo" id="cinfo"></div>
+      <div class="crow2">
+        <button class="bigbtn alt" id="cv-print">🖨️ 인쇄에 넣기</button>
+        <button class="bigbtn ghost" id="cv-close">닫기</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="sheet" id="ov-print" hidden>
+    <div class="psheet">
+      <header class="phead"><b>🖨️ A4 16장 출력</b><button id="p-close">✕</button></header>
+      <div class="pbody">
+        <div class="pa4" id="pa4"><canvas id="pa4cv"></canvas><img id="pa4img" alt="" hidden></div>
+        <div class="pnote" id="p-note">만드는 중…</div>
+        <p class="phint">종이에 인쇄하거나, 그림을 길게 눌러 <b>사진에 저장</b>할 수 있어요.</p>
+        <div class="prow">
+          <button id="p-auto">자동 16장 채우기</button>
+          <button id="p-clear">비우기</button>
+          <a id="p-dl" download="포켓몬카드_A4_16장.png" hidden>PNG 저장</a>
+        </div>
+        <div class="slots" id="slots"></div>
+        <div class="pickwrap" id="pickwrap" hidden>
+          <div class="pickhead"><b id="pick-title">카드 고르기</b><button id="pick-close">그만</button></div>
+          <div class="pickgrid" id="pickgrid"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+  <div class="sheet" id="ov-chest" hidden>
+    <div class="panel" id="chest-panel">
+      <div id="chest-quiz">
+        <h2>🎁 보물상자를 찾았어!</h2>
+        <p>더하기 문제를 맞히면 상자가 열려요</p>
+        <div class="cq" id="cq">2 + 3 = ?</div>
+        <div class="cchoices" id="cchoices"></div>
+        <button class="bigbtn ghost" id="chest-close">나중에 열기</button>
+      </div>
+      <div id="chest-open" hidden>
+        <div class="crewardbox">
+          <div class="cbigicon" id="c-icon">🎁</div>
+          <div class="creward" id="creward"></div>
+          <div class="crewardsub" id="creward-sub"></div>
+        </div>
+        <button class="bigbtn" id="chest-card" hidden><svg class="ico"><use href="#ico-card"/></svg> 몬스터 카드 확인!</button>
+        <button class="bigbtn alt" id="chest-ok">좋아!</button>
+      </div>
+    </div>
+  </div>
+
+
+  <div class="sheet" id="ov-hosp" hidden>
+    <div class="panel">
+      <h2>🏥 포켓몬 병원</h2>
+      <p id="hosp-sub">지친 친구들이 병원에서 쉬고 있어요</p>
+      <div class="hosp-list" id="hosp-list"></div>
+      <button class="bigbtn ghost" id="hosp-close">닫기</button>
+    </div>
+  </div>
+
+  <div class="sheet" id="ov-syr" hidden>
+    <div class="panel" id="syr-panel">
+      <div id="hosp-quiz">
+        <h2>💉 주사기 치료</h2>
+        <p id="syr-sub"></p>
+        <div class="cq" id="syr-q">2 + 3 = ?</div>
+        <div class="cchoices" id="syr-choices"></div>
+        <button class="bigbtn ghost" id="syr-close">그만두기</button>
+      </div>
+      <div id="syr-done" hidden>
+        <div class="syrscene">
+          <img id="syr-img" alt="">
+          <span class="syrneedle" id="syr-needle">💉</span>
+          <span class="syrflash" id="syr-flash"></span>
+        </div>
+        <h2 id="syr-title">치료 완료!</h2>
+        <p id="syr-msg"></p>
+        <button class="bigbtn" id="syr-ok">좋아!</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="sheet" id="ov-shop" hidden>
+    <div class="panel">
+      <h2>🛒 몬스터볼 상점</h2>
+      <div class="candybag"><span class="cbico">🍬</span><b id="shop-candy">0</b><span class="cbunit">개</span></div>
+      <p class="candybag-sub">내 사탕으로 볼을 살 수 있어요</p>
+      <div class="shoplist" id="shoplist"></div>
+      <button class="bigbtn ghost" id="shop-close">닫기</button>
+    </div>
+  </div>
+
+  <div class="sheet" id="ov-report" hidden>
+    <div class="panel widepanel">
+      <div id="v2rep"></div>
+      <div id="repdetail" hidden></div>
+      <div id="repdiff" hidden></div>
+      <input type="file" id="rep-file" accept=".json,application/json" hidden>
+    </div>
+  </div>
+
+  <div class="sheet" id="ov-sum" hidden></div>
+
+  <div class="sheet" id="ov-name" hidden>
+    <div class="panel">
+      <div id="v2mission"></div>
+    </div>
+  </div>
+
+  <div class="sheet" id="ov-family" hidden>
+    <div class="panel widepanel">
+      <div id="v2fam"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+  <div class="candyfx" id="candyfx" hidden aria-hidden="true">
+    <div class="cfxbox"><i class="cfxico">🍬</i><b class="cfxnum" id="cfx-num">+1</b><small class="cfxsub" id="cfx-sub">사탕</small></div>
+  </div>
+</div>
+
+<script src="pokedata.js"></script>
+<script src="word_imgs.js"></script>
+<script src="v2_imgs.js"></script>
+<script src="v2_tts.js"></script>
+<script src="vow_tts.js"></script>
+<script src="v2_new_tts.js"></script>
+<script src="v2_data.js"></script>
+<script src="tts_data_1.js"></script>
+<script src="tts_data_2.js"></script>
+<script src="poke_imgs_1.js"></script>
+<script src="poke_imgs_2.js"></script>
+<script src="poke_legends.js"></script>
+<script src="poke_alt_1.js"></script>
+<script src="poke_alt_2.js"></script>
+<script src="poke_alt_3.js"></script>
+<script src="poke_tts_1.js"></script>
+<script src="poke_tts_2.js"></script>
+<script src="poke_say.js"></script>
+<script src="gym_trainer.js"></script>
+<script src="gym_tts.js"></script>
+<script src="atk_tts.js"></script>
+<script src="word_tts3.js"></script>
+<script src="suhyeon_boss.js"></script>
+<script src="en_tts.js"></script>
+<script src="v2_core.js"></script>
+<script src="v2_merge.js"></script>
+<script src="v2_family.js"></script>
+<script src="v2_pokemon.js"></script>
+<script src="v2_report.js"></script>
+<script src="v2_voice.js"></script>
+<script src="v2_ui.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
