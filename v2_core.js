@@ -36,7 +36,7 @@
 
   function defSet() {
     return {
-      mode: 'practice', level: 1, choiceN: 3, ratio: T.ratio.slice(),
+      mode: 'challenge', sec: 25, level: 1, choiceN: 3, ratio: T.ratio.slice(),
       goal: { type: 'runs', value: 2 },
       voice: { rate: 1, vol: 1, sfx: true, bgm: true },
       familyMode: 'family',
@@ -72,9 +72,15 @@
     else S.choiceN = Math.round(cn);
     /* 하루 목표는 '모험 횟수'로 통일 */
     if (!S.goal || S.goal.type !== 'runs') S.goal = { type: 'runs', value: 2 };
-    /* 시간 설정 — 기본은 연습(무제한). 도전은 부모님이 고른 경우에만 */
-    if (S.mode !== 'practice' && S.mode !== 'challenge') S.mode = 'practice';
-    if (S.mode === 'practice' && had && s.mode === 'challenge') S.mode = 'challenge';
+    /* 시간 설정 — 2026-12-17부터 기본은 도전(25초). 제한시간은 부모님 설정에서만 바꾼다. */
+    if (S.mode !== 'practice' && S.mode !== 'challenge') S.mode = 'challenge';
+    var sec0 = Number(S.sec);
+    if (!(sec0 >= 5 && sec0 <= 120)) S.sec = 25;
+    else S.sec = Math.round(sec0);
+    /* 2026-12-17 개편: 연습/도전 선택 메뉴가 사라져 모두 도전 모드로 통일한다 (한 번만) */
+    if (Number(rd('v2.modev', 0)) < 1) {
+      S.mode = 'challenge'; S.sec = 25; wr('v2.modev', 1);
+    }
     DB = rd(K.db, {}) || {};
     RQ = rd(K.rq, []) || [];
     LOG = rd(K.log, []) || [];
@@ -209,6 +215,23 @@
     return w[word] || '';
   }
   function hasImg(word) { return !!imgOf(word); }
+  /* 그림이 있는 모든 낱말 (AIYA_WORD_IMGS) — 낱말 놀이 문제 가짓수를 넓히는 바탕 (2026-12-17) */
+  var IMGPOOL = null;
+  function imgPool() {
+    if (IMGPOOL) return IMGPOOL;
+    var src = window.AIYA_WORD_IMGS || {}, out = [];
+    for (var k in src) {
+      if (!src[k]) continue;
+      var ok = k.length >= 1 && k.length <= 4;
+      for (var i = 0; ok && i < k.length; i++) if (!D.isHangul(k.charAt(i))) ok = false;
+      if (ok && out.indexOf(k) < 0) out.push(k);
+    }
+    IMGPOOL = out;
+    return out;
+  }
+  function imgItems() {
+    return imgPool().map(function (w) { return { kind: 'word', word: w, stage: 6 }; });
+  }
   function ttsOf(text) {
     if (!H) return null;
     return H.hasTTS(text) ? text : null;
@@ -390,15 +413,15 @@
       return q;
     }
     if (type === 'J1') {
-      /* 자음 이름·모양 찾기 */
-      var nameAsk = Math.random() < 0.6;
+      /* 자음 탐험 — 자음의 '이름'(이응)이나 '소리'(응)를 듣고 그 자음을 찾는다 */
+      var nameAsk = Math.random() < 0.72;
       var jj = it.word;
-      var poolJ = D.JORDER.slice(0, Math.max(4, n + 1));
-      if (poolJ.indexOf(jj) < 0) poolJ = D.JORDER.slice();
-      q.prompt = nameAsk ? ('‘' + D.JNAME[jj] + '’을 찾아볼까?') : ('‘' + (D.JSOUND[jj] || jj) + '’ 소리로 시작하는 글자를 찾아볼까?');
+      var poolJ = D.JORDER.slice();
+      q.prompt = nameAsk ? ('‘' + D.JNAME[jj] + '’' + josaPart(D.JNAME[jj], '을', '를') + ' 찾아볼까?')
+        : ('‘' + (D.JSOUND[jj] || jj) + '’ 소리로 시작하는 자음을 찾아볼까?');
       q.tts = nameAsk ? 'v2.jamo.' + jj : null;
       q.word = jj; q.kind = 'jamo'; q.id = 'J:' + jj;
-      q.choices = labelChoices(jj, poolJ, n).map(function (x) { return { label: x, jamo: true }; });
+      q.choices = labelChoices(jj, poolJ, Math.max(4, n)).map(function (x) { return { label: x, jamo: true }; });
       q.askName = nameAsk;
     } else if (type === 'V1') {
       var vv = it.word;
@@ -455,8 +478,8 @@
       q.tts = ttsOf(it.word);
       q.prompt = '';
       q.hideImg = (type === 'B');
-      var words = (D.W6_EASY.concat(D.W6_MID, D.W7_IMG, D.W7_TEXT)).filter(hasImg);
-      if (it.stage === 1) words = D.C1_WORDS;
+      var words = imgPool();
+      if (it.stage === 1) words = D.C1_WORDS.filter(hasImg);
       q.choices = labelChoices(it.word, words, n).map(function (x) { return { label: x }; });
       if (q.choices.length < n) q.choices = labelChoices(it.word, (window.POKE_WORDS && window.POKE_WORDS['1'] || []).concat(it.word), n).map(function (x) { return { label: x }; });
     } else if (type === 'C' || type === 'F') {
@@ -464,7 +487,7 @@
       q.tts = ttsOf(it.word);
       q.prompt = type === 'F' ? '처음 보는 낱말이야. 스스로 읽어볼까?' : '';
       q.bigWord = it.word;
-      var poolC = (D.W6_EASY.concat(D.W6_MID, D.W7_IMG)).filter(function (w) { return w !== it.word && hasImg(w); });
+      var poolC = imgPool().filter(function (w) { return w !== it.word; });
       q.choices = mkChoicesImgs(it.word, poolC, n).map(function (c) { return { label: c.label, img: c.img, pickImg: true }; });
     } else if (type === 'D') {
       q.img = hasImg(it.word) ? imgOf(it.word) : '';
@@ -487,7 +510,21 @@
       q.special = 'order';
       q.bigWord = it.word;
       var sy = D.syllables(it.word);
-      q.data = { pieces: shuffled(sy.map(function (c, i) { return { c: c, i: i }; })), len: sy.length, chars: sy.slice() };
+      /* 2026-12-17: 보기 순서가 정답 순서와 같으면 그냥 읽기만 하면 된다.
+         글자가 서로 다른 낱말은 반드시 ‘틀린 순서’로 섞어서 낸다. */
+      var pieces = sy.map(function (c, i) { return { c: c, i: i }; });
+      var answer = sy.join('');
+      var unique = {};
+      sy.forEach(function (c) { unique[c] = 1; });
+      if (Object.keys(unique).length > 1) {
+        for (var tryN = 0; tryN < 16; tryN++) {
+          pieces = shuffled(sy.map(function (c, i) { return { c: c, i: i }; }));
+          if (pieces.map(function (x) { return x.c; }).join('') !== answer) break;
+        }
+      } else {
+        pieces = shuffled(pieces);
+      }
+      q.data = { pieces: pieces, len: sy.length, chars: sy.slice() };
       q.choices = [];
       q.orderPieces = q.data.pieces;
     } else if (type === 'G') {
@@ -649,11 +686,6 @@
   function mergeQuestion(level, target) {
     var lv = level || 1;
     var list = D.MERGE['L' + lv] || D.MERGE.L1;
-    /* ⑤ 받침 붙이기는 그림이 있는 낱말만 — 그림+글자+받침을 함께 본다 */
-    if (lv >= 6) {
-      var withImg = list.filter(function (x) { return hasImg(x.w); });
-      if (withImg.length) list = withImg;
-    }
     var it0 = pick(list);
     var word = target || it0.w;
     var sp = D.split(word) || { cho: 'ㄱ', jung: 'ㅏ', jong: '' };
@@ -822,23 +854,26 @@
   /* plain=true 이면 낱말 놀이 세부 모드(wordPlay)를 무시한다 — 체육관은 여러 유형을 섞어 낸다 */
   function makeFree(mode, plain) {
     if (!H) return null;
-    if (mode === 'jamo') {
-      var it = { kind: 'jamo', word: pick(D.JORDER), stage: 1 };
-      var q = makeItemQuestion(it);
-      if (Math.random() < 0.35) q = makeItemQuestion({ kind: 'vowel', word: pick(D.VBASIC), stage: 2 });
-      return q;
+    /* 자음 탐험 — 자음 이름/소리를 듣고 찾기 (그림 낱말 문제는 섞지 않는다) */
+    if (mode === 'cons') {
+      return makeItemQuestion({ kind: 'jamo', word: pick(D.JORDER), stage: 1, type: 'J1' });
     }
-    var lv = H.getDiff() || 1;
-    var pool2;
-    if (lv <= 1) pool2 = stagePool(6);
-    else if (lv === 2) pool2 = stagePool(6).concat(stagePool(7));
-    else pool2 = stagePool(8);
-    if (!pool2 || !pool2.length) pool2 = stagePool(6);
+    /* 모음 탐험 — 모음 소리·모양 찾기 */
+    if (mode === 'vow') {
+      var vv = pick(D.VBASIC);
+      return makeItemQuestion({ kind: 'vowel', word: vv, stage: 2, type: Math.random() < 0.3 ? 'V2' : 'V1' });
+    }
+    if (mode === 'jamo') {
+      return makeItemQuestion({ kind: 'jamo', word: pick(D.JORDER), stage: 1, type: 'J1' });
+    }
+    /* 낱말 놀이 — 그림이 있는 낱말 전체를 문제 가짓수로 쓴다 (2026-12-17) */
+    var pool2 = imgItems();
+    if (!pool2.length) pool2 = stagePool(6);
     /* 낱말 놀이 세부 모드(그림·읽기·빈칸·순서·듣기) */
     var want = plain ? '' : (S.wordPlay || '');
     var pickIt = freshItem(pool2, want);
     if (want) {
-      return makeItemQuestion({ kind: pickIt.kind, word: pickIt.word, stage: pickIt.stage, type: want, noimg: pickIt.noimg });
+      return makeItemQuestion({ kind: 'word', word: pickIt.word, stage: 6, type: want, noimg: pickIt.noimg });
     }
     return makeItemQuestion(pickIt);
   }
@@ -891,7 +926,7 @@
     btns[k].classList.add('gone');
     btns[k].disabled = true;
     q.dropped++; q.hints++;
-    $('btn-drop').disabled = true;
+    var bd0 = $('btn-drop'); if (bd0) bd0.disabled = true;
     toast('하나 지웠어!');
     var remain = 0;
     for (var j = 0; j < q.choices.length; j++) if (btns[j] && !btns[j].disabled) remain++;
@@ -915,10 +950,10 @@
     if (q.special === 'merge') {
       var lv = (q.data && q.data.level) || 1;
       if (lv === 6) return '받침을 붙여요';
-      if (lv === 2) return '알맞은 모음을 골라요';
-      if (lv === 3) return '알맞은 자음을 골라요';
-      if (lv === 5) return '소리를 듣고 골라요';
-      return '글자를 합쳐요';
+      if (lv === 2) return '모음을 찾아요';
+      if (lv === 3) return '자음을 찾아요';
+      if (lv === 5) return '소리를 듣고 만들어요';
+      return '글자를 만들어요';
     }
     if (q.special === 'sentence') return '문장을 읽어요';
     if (q.special === 'order') return '순서를 맞춰요';

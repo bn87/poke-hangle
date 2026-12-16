@@ -137,17 +137,21 @@
         (val ? val : '<i class="q">?</i>') + '</button>';
     }
     var html = '';
+    var boardCls = '';
     if (frontFixed) {
-      /* ⑤ 받침 붙이기 — 그림 + 목표 글자 + 세로 초·중·종성 스택 */
+      /* ⑤ 받침 붙이기 — 그림 + 목표 글자 + 초·중·종성 배치
+         가로 모음(ㅏ·ㅓ·ㅣ…)은 초성·중성을 나란히, 받침은 아래에 (강·산·양)
+         세로 모음(ㅗ·ㅜ…)은 초성 위·중성 아래·받침 아래 (곰·공) */
       var pic = '';
       try {
         if (PKV2.core && PKV2.core.hasImg && PKV2.core.hasImg(q.data.target)) {
           pic = '<img class="mgpic" src="' + PKV2.core.imgOf(q.data.target) + '" alt="">';
         }
       } catch (e) { pic = ''; }
+      var sideBySide = D.HORIZONTAL.indexOf(sp.jung) < 0;   /* ㅏ·ㅓ·ㅣ 는 좌우 결합형 */
       html += '<div class="mgword">' + pic +
         '<span class="mgtgt big" id="mg-target">' + q.data.target + '</span></div>';
-      html += '<div class="mgstack">';
+      html += '<div class="mgstack' + (sideBySide ? ' horiz' : '') + '">';
       html += '<span class="mgfix cho">' + pieces.fixedCho + '</span>';
       html += '<span class="mgfix jung">' + pieces.fixedJung + '</span>';
       html += cell('jong', jongShown, 'blank');
@@ -156,14 +160,16 @@
       var blind = (lv === 5);
       html += '<div class="mgword"><span class="mgtgt' + (blind ? ' blind' : '') +
         '" id="mg-target">' + (blind ? '?' : q.data.target) + '</span></div>';
-      /* ㅗ·ㅜ·ㅛ·ㅠ 는 실제 글자처럼 초성 위 · 중성 아래 */
+      /* ㅗ·ㅜ·ㅛ·ㅠ 는 실제 글자처럼 초성 위 · 중성 아래 → 글자와 조각을 위아래로 */
       var vert = D.HORIZONTAL.indexOf(sp.jung) >= 0;
+      if (vert) boardCls = ' colstage';
       html += '<div class="mgcells' + (vert ? ' vert' : '') + '">';
       html += cell('cho', choShown, pieces.fixedCho ? 'fixed' : 'blank');
       html += cell('jung', jungShown, pieces.fixedJung ? 'fixed' : 'blank');
       if (hasJong && !pieces.fixedJung) html += cell('jong', jongShown, 'blank');
       html += '</div>';
     }
+    board.className = 'mgstage' + boardCls;
     board.innerHTML = html;
     /* 보드에서 조각 빼기 */
     Array.prototype.forEach.call(board.querySelectorAll('.mgcell.on'), function (b) {

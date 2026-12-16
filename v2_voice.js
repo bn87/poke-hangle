@@ -87,6 +87,8 @@
   var IN_W = { A: 'v2.in.wA', B: 'v2.in.wB', C: 'v2.in.wC', F: 'v2.in.wC', G: 'v2.in.wC', D: 'v2.in.wD', E: 'v2.in.wE' };
   function introKeyFor(o) {
     o = o || {};
+    if (o.type === 'cons') return 'r2.in.cons';
+    if (o.type === 'vow') return 'r2.in.vow';
     if (o.type === 'jamo') return 'v2.in.jamo';
     if (o.type === 'merge') {
       var lv = o.level || 1;

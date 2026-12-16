@@ -25,51 +25,32 @@
     8: { d: '짧은 문장을 읽고 골라요', s: '문장' }
   };
   function paintMain() {
+    /* 오늘의 모험 · 단계 선택 · 연습/도전 메뉴는 2026-12-17 개편에서 없앴다.
+       메인에는 놀이 카드만 남기고, 시간은 부모님 설정에서만 바꾼다. */
     var s = S();
-    var stg = D.STAGES[(s.level || 1) - 1] || D.STAGES[0];
-    var no = $('adv-stage-no'), nm = $('adv-stage-name'), st = $('adv-stage'), ic = $('adv-stage-ico');
-    if (no) no.textContent = stg.id + '단계';
-    if (ic) ic.textContent = stg.ico || 'ㄱ';
-    if (nm) nm.textContent = stg.name;
-    if (st && !no) st.textContent = (stg.ico || '') + ' ' + stg.name;
-    var sub = $('adv-sub');
-    if (sub) sub.textContent = (s.mode === 'practice' ? '연습 · 무제한' : '25초 · 하트 3개') + ' · 6문제';
-    /* 연습(무제한) ↔ 도전(25초) — 부모님 설정과 같은 값 */
-    Array.prototype.forEach.call(document.querySelectorAll('#adv-mode [data-advm]'), function (b) {
-      b.classList.toggle('on', b.getAttribute('data-advm') === (s.mode === 'practice' ? 'practice' : 'challenge'));
-    });
-    Array.prototype.forEach.call(document.querySelectorAll('[data-mode2]'), function (b) {
-      b.classList.toggle('on', b.getAttribute('data-mode2') === s.mode);
-    });
     var fam = $('btn-family');
     if (fam) fam.hidden = (s.familyMode !== 'family');
-    var goal = $('v2goalchip');
-    if (goal) {
-      var st2 = PKV2.report.stats('today');
-      var g = s.goal || {};
-      var done = g.type === 'runs' ? (C().ADV().runs || 0) : st2.minutes;
-      var want = g.value || 10;
-      goal.textContent = (done >= want ? '🎯 오늘 목표 달성!' : '🎯 오늘 ' + Math.round(done) + '/' + want + (g.type === 'runs' ? '회' : '분'));
-      goal.classList.toggle('ok', done >= want);
-    }
-    /* 공유 모드: 가족 이름·전설 이름을 일반 이름으로 */
-    var share = s.familyMode !== 'family';
     var hero = $('v2sharechip');
-    if (hero) hero.hidden = !share;
+    if (hero) hero.hidden = (s.familyMode === 'family');
   }
 
   function setMode(m) {
-    /* 연습(무제한) ↔ 도전(25초) — 메인·단계 팝업·부모님 설정이 같은 값을 본다 */
-    S().mode = (m === 'practice') ? 'practice' : 'challenge';
+    /* 시간 설정은 부모님 설정 화면에서만 (무제한 또는 15·20·25·30초) */
+    if (m === 'practice') { S().mode = 'practice'; }
+    else {
+      S().mode = 'challenge';
+      var sec = Number(m);
+      S().sec = (sec >= 5 && sec <= 120) ? sec : 25;
+    }
     C().saveSet();
     H().setPractice(S().mode === 'practice');
     paintMain(); paintStageMode(); paintSettings();
-    H().toast(S().mode === 'practice' ? '🌿 연습 모드 · 시간 제한 없음' : '⏱️ 도전 모드 · 25초 · 하트 3개');
+    H().toast(S().mode === 'practice' ? '🌿 시간 제한 없음' : '⏱️ ' + S().sec + '초 안에 풀어요');
   }
 
   /* ---------- 단계 선택 팝업 “어디로 떠날까?” (2026-12-14) ---------- */
   function paintStageMode() {
-    var m = (S().mode === 'practice') ? 'practice' : 'challenge';
+    var m = (S().mode === 'practice') ? 'practice' : String(S().sec || 25);
     Array.prototype.forEach.call(document.querySelectorAll('#stgmode [data-stgm]'), function (b) {
       b.classList.toggle('on', b.getAttribute('data-stgm') === m);
     });
@@ -141,9 +122,10 @@
       b.classList.toggle('on', Number(b.getAttribute('data-cn')) === (Number(s.choiceN) || 4));
     });
 
-    /* 시간 (연습·무제한 / 도전·25초) */
+    /* 시간 (설정에서만) — 무제한 또는 15·20·25·30초 */
     Array.prototype.forEach.call(document.querySelectorAll('#v2mode [data-m2]'), function (b) {
-      b.classList.toggle('on', b.getAttribute('data-m2') === (s.mode || 'challenge'));
+      var now = (s.mode === 'practice') ? 'practice' : String(Number(s.sec || 25));
+      b.classList.toggle('on', b.getAttribute('data-m2') === now);
     });
 
     /* 하루 목표 (모험 횟수) */
@@ -188,12 +170,7 @@
     });
     var md = $('v2mode');
     if (md) Array.prototype.forEach.call(md.querySelectorAll('[data-m2]'), function (b) {
-      b.addEventListener('click', function () {
-        S().mode = b.getAttribute('data-m2') === 'practice' ? 'practice' : 'challenge';
-        C().saveSet(); H().setPractice(S().mode === 'practice');
-        paintSettings(); paintMain();
-        H().toast(S().mode === 'practice' ? '연습 모드 · 시간 제한 없음' : '도전 모드 · 25초 · 하트 3개');
-      }, false);
+      b.addEventListener('click', function () { setMode(b.getAttribute('data-m2')); }, false);
     });
     var gl = $('v2goalset');
     if (gl) Array.prototype.forEach.call(gl.querySelectorAll('[data-g2]'), function (b) {
@@ -313,19 +290,9 @@
     return cur;
   }
   function checkAdvice() {
-    var cur = S().level || 1;
-    var rec = recommendStage();
+    /* 2026-12-17: 화면 아래 '나무 6단계로 가볼까?' 같은 자동 추천 배너는 없앴다. */
     var chip = $('v2advice');
-    if (!chip) return;
-    if (rec > cur) {
-      chip.hidden = false;
-      chip.innerHTML = '🎉 ‘' + (D.STAGES[cur - 1] || {}).name + '’를 잘하고 있어요! <button id="v2go-next">' + ((D.STAGES[rec - 1] || {}).ico || '') + ' ' + rec + '단계로 가볼까?</button>';
-      var b = $('v2go-next');
-      if (b) b.addEventListener('click', function () {
-        S().level = rec; C().saveSet(); paintMain(); checkAdvice();
-        H().toast(rec + '단계로 올라갔어요!');
-      }, false);
-    } else chip.hidden = true;
+    if (chip) chip.hidden = true;
   }
 
   function boot(host) {

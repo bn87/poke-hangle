@@ -2684,3 +2684,311 @@ img[src=""]{display:none!important;visibility:hidden!important}
   #v-type .key{min-height:clamp(40px,6.4vh,56px)}
   #v-type .tword{font-size:clamp(38px,13vw,54px)}
 }
+
+/* ============================================================
+   R2 대규모 개편 (2026-12-17)
+   ① 상단 스탯바·볼 4종 ② 배틀 9칸·진화 게이지·이벤트 ③ 로켓단 아지트
+   ④ 글자합체 배치 ⑤ 타자 가이드 ⑥ 듣기형 영역
+   ============================================================ */
+
+/* ---------- ① 상단 스탯바: 아이콘 확대 + 볼 종류별 개수 ---------- */
+.wallet{gap:5px;padding:6px 7px}
+.wallet .w{
+  flex:1 1 0;min-width:0;flex-direction:column;gap:0;align-items:center;justify-content:center;
+  padding:3px 2px 2px;border-radius:13px;font-size:12px;overflow:visible;
+}
+.wallet .w .wr{display:flex;align-items:center;justify-content:center;gap:3px;min-width:0;line-height:1}
+.wallet .w .wi{font-size:19px;line-height:1;filter:drop-shadow(0 1px 1px rgba(0,0,0,.35))}
+.wallet .w .wi .ico{width:1.15em;height:1.5em;vertical-align:-.3em}
+.wallet .w b{font-size:13px;line-height:1.05}
+.wallet .w .wl{font-family:var(--fb);font-weight:800;font-size:9px;color:#9fb0c3;line-height:1.1;margin-top:1px}
+.wallet .w-balls{flex:1.75 1 0}
+.wallet .ballrow{display:grid;grid-template-columns:1fr 1fr;gap:1px 3px;align-items:center}
+.bmini{display:flex;align-items:center;gap:1px;line-height:1}
+.bmini svg{width:15px;height:15px;display:block;flex:0 0 auto}
+.bmini b{font-size:10.5px;color:#ffe9a0}
+.wallet .wlink{background:#2b3542;border:2px solid #0d131a;color:#ffd94a}
+.wallet .wlink:active{transform:translateY(1px)}
+.wallet .wlink::after{content:'';position:absolute;inset:0;border-radius:12px}
+
+/* ---------- ② 배틀: 체력 9/18칸 · 길이 절반 ---------- */
+.foe .hp{width:52%;position:relative;overflow:visible}
+.hp .hpcell{position:absolute;inset:0;border-radius:999px;pointer-events:none;
+  background:repeating-linear-gradient(90deg,rgba(0,0,0,0) 0 calc(100%/var(--n) - 1.6px),
+    rgba(13,19,26,.62) calc(100%/var(--n) - 1.6px) calc(100%/var(--n)))}
+.foe .hp[data-cells="18"]{height:11px}
+
+/* 파트너 진화 게이지 */
+.ally .ainfo{gap:2px}
+.evog{display:flex;align-items:center;gap:3px;background:#fffdf7;border:2px solid var(--line);
+  border-radius:999px;padding:1px 6px;box-shadow:0 2px 0 rgba(13,19,26,.35)}
+.evog[hidden]{display:none}
+.evolbl{font-family:var(--fd);font-size:8.5px;color:#7a5600;line-height:1}
+.evobar{display:block;width:46px;height:6px;border-radius:99px;background:#dde5ee;overflow:hidden}
+.evobar i{display:block;height:100%;width:0;border-radius:99px;
+  background:linear-gradient(90deg,#8fe3ff,#2f6fd0);transition:width .4s ease}
+.evonum{font-family:var(--fb);font-weight:800;font-size:8.5px;color:#2f6fd0;line-height:1}
+
+/* 전설·로켓단 등장 연출 */
+.evbanner{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%) rotate(-3deg);
+  z-index:12;padding:6px 16px;border-radius:14px;text-align:center;
+  background:linear-gradient(180deg,#fff6c9,#ffd84a);border:3px solid #7a1f0a;
+  box-shadow:0 6px 0 rgba(122,31,10,.55),0 0 26px rgba(255,214,74,.85);
+  font-family:var(--fd);font-size:15px;color:#7a1f0a;line-height:1.15;white-space:nowrap;
+  animation:evbannerIn .45s cubic-bezier(.2,1.6,.4,1)}
+.evbanner[hidden]{display:none}
+.evbanner.rocket{background:linear-gradient(180deg,#ffe2ef,#ff7aa8);border-color:#4a0f2a;color:#4a0f2a;
+  box-shadow:0 6px 0 rgba(74,15,42,.55),0 0 26px rgba(255,110,160,.85)}
+.evbanner.legend{background:linear-gradient(90deg,#fff4b8,#ffe27a,#fff4b8);border-color:#8a6a00;color:#5b4100;
+  box-shadow:0 6px 0 rgba(138,106,0,.5),0 0 30px rgba(255,238,140,.95)}
+@keyframes evbannerIn{0%{opacity:0;transform:translate(-50%,-50%) scale(.6) rotate(-8deg)}
+  60%{opacity:1;transform:translate(-50%,-50%) scale(1.08) rotate(-2deg)}
+  100%{opacity:1;transform:translate(-50%,-50%) scale(1) rotate(-3deg)}}
+.evfx{position:absolute;inset:0;z-index:8;pointer-events:none;overflow:hidden}
+.evfx[hidden]{display:none}
+.evfx i{position:absolute;font-style:normal;font-size:16px;opacity:0;
+  animation:evsparkle 1.5s ease-in-out infinite}
+.evfx i:nth-child(odd){font-size:12px}
+.evfx i:nth-child(3n){font-size:20px;animation-duration:1.2s}
+@keyframes evsparkle{0%{opacity:0;transform:scale(.3) translateY(6px)}
+  45%{opacity:1;transform:scale(1.15) translateY(-6px)}100%{opacity:0;transform:scale(.6) translateY(-16px)}}
+#bstage.rocketcast{background:linear-gradient(180deg,#5b4a6b 0 58%,#3b2b45 58%,#2b1f33 100%)}
+#bstage.rocketcast::before{background:radial-gradient(circle,rgba(255,120,170,.5) 0 40%,rgba(255,120,170,0) 70%)}
+#bstage.legendcast{background:linear-gradient(180deg,#fff6c0 0 58%,#ffe27a 58%,#f7c94a 100%)}
+/* 로켓단 일러스트는 관장처럼 오른쪽 뒤에 크게 */
+.rocketfig{position:absolute;right:6px;top:auto;bottom:26%;z-index:3;display:none}
+.rocketfig img{height:clamp(112px,32vw,146px);width:auto;object-fit:contain;
+  filter:drop-shadow(0 8px 8px rgba(30,10,40,.45))}
+#bstage.rocketcast .rocketfig{display:block}
+
+/* 배틀 종료 버튼 (힌트·하나 지우기 대체) */
+#play .tools{display:flex;justify-content:center;align-items:center;flex:0 0 auto;padding-top:2px}
+#play .tool#btn-run.quit{display:flex;flex-direction:row;align-items:center;justify-content:center;gap:8px;
+  width:auto;min-width:168px;height:46px;min-height:46px;padding:0 24px;border-radius:999px;font-size:14px;
+  background:linear-gradient(180deg,#ffffff,#f1f5f9);border:2.5px solid #b9c6d3;
+  border-bottom:5px solid #93a4b4;box-shadow:0 3px 0 rgba(13,19,26,.35);color:#b23c25}
+#play .tool#btn-run.quit .tci{font-size:20px;line-height:1;height:auto;color:#e8462b}
+#play .tool#btn-run.quit .tlbl{font-family:var(--fd);font-size:15px;line-height:1;color:#b23c25;margin:0}
+
+/* ---------- 하단 탭: SVG 아이콘 확대 ---------- */
+.tabs{padding:5px 8px calc(5px + var(--safe-b));gap:6px}
+.tab{padding:5px 0 4px;gap:1px;font-size:11px}
+.tab .ti{display:flex;align-items:center;justify-content:center;height:32px}
+.tab .ti svg{width:31px;height:31px;display:block;filter:drop-shadow(0 1px 1px rgba(0,0,0,.5))}
+.tab.on .ti svg{filter:drop-shadow(0 0 7px rgba(255,217,74,.75))}
+.tab.on{background:#3b4856}
+
+/* ---------- 플레이 카드: 타자 놀이 사탕 배지 ---------- */
+.play3 .pi{position:relative}
+.play3 .picandy{position:absolute;right:-12px;bottom:-6px;font-size:26px;line-height:1;
+  filter:drop-shadow(0 2px 2px rgba(0,0,0,.22))}
+
+/* ---------- ③ 마을 상단: 아이콘만 ---------- */
+.seg.iconseg{gap:8px;padding:8px 10px 4px}
+.seg.iconseg button{display:flex;align-items:center;justify-content:center;min-height:46px;
+  padding:6px 0;font-size:0;border-radius:15px}
+.seg.iconseg button svg{width:32px;height:32px;display:block}
+.seg.iconseg button.on{background:linear-gradient(180deg,#fff6c9,#ffd94a);border-color:#8a6a00;
+  box-shadow:0 3px 0 #8a6a00}
+.seg.iconseg button.on svg{filter:drop-shadow(0 1px 1px rgba(120,80,0,.35))}
+
+/* 마을 로켓단 아지트 건물 */
+.bld.lair{left:50%;top:4.5%;bottom:auto;transform:translateX(-50%);width:clamp(70px,19vw,96px);z-index:19}
+.bld.lair svg{width:100%}
+.bld.lair .blbl{background:#ffd7e6;border-color:#7a1f4a;color:#5c1030;box-shadow:0 2px 0 #7a1f4a}
+.bld.lair .lairbadge{background:#e8462b}
+.bld.lair:active{transform:translateX(-50%) translateY(3px) scale(.98)}
+
+/* ---------- 로켓단 아지트 ---------- */
+#ov-lair{position:fixed;inset:0;z-index:60;background:rgba(12,8,18,.92);
+  display:flex;align-items:stretch;justify-content:center}
+#ov-lair[hidden]{display:none}
+.lairstage{position:relative;width:100%;max-width:520px;height:100%;overflow:hidden;
+  background:#241f31;display:flex;flex-direction:column}
+.lairbg{position:absolute;inset:0;width:100%;height:100%;z-index:0}
+.lairtitle{position:relative;z-index:5;display:flex;align-items:center;justify-content:space-between;
+  padding:calc(10px + env(safe-area-inset-top,0px)) 12px 8px}
+.lairtitle b{font-family:var(--fd);font-size:19px;color:#ffd7e6;text-shadow:0 2px 0 #4a0f2a}
+.lairx{width:34px;height:34px;border-radius:11px;background:#4a3f5c;border:2px solid #171420;
+  color:#fff;font-size:15px;line-height:1}
+.rocketduo{position:relative;z-index:4;display:flex;flex-direction:column;align-items:center;gap:4px;margin-top:2px}
+.rocketduo img{height:clamp(96px,27vw,132px);width:auto;object-fit:contain;
+  filter:drop-shadow(0 8px 10px rgba(0,0,0,.55))}
+.rocketsay{background:#fffdf7;border:2.5px solid #4a0f2a;border-radius:14px;padding:4px 10px;
+  font-family:var(--fd);font-size:11.5px;color:#3b1020;text-align:center;max-width:86%;
+  box-shadow:0 3px 0 rgba(74,15,42,.4)}
+.lairmon{position:absolute;z-index:3;pointer-events:none}
+.lairmon img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 5px 4px rgba(0,0,0,.45))}
+.lairmon.lm1{width:66px;height:66px;left:8%;bottom:34%;animation:lairwalk1 7s ease-in-out infinite}
+.lairmon.lm2{width:78px;height:78px;right:6%;bottom:22%;animation:lairwalk2 9s ease-in-out infinite}
+.lairmon.lm3{width:60px;height:60px;left:58%;bottom:44%;animation:lairwalk3 8s ease-in-out infinite}
+@keyframes lairwalk1{0%,100%{transform:translate(0,0) scaleX(1)}
+  45%{transform:translate(120px,-16px) scaleX(1)}55%{transform:translate(120px,-16px) scaleX(-1)}
+  95%{transform:translate(0,0) scaleX(-1)}}
+@keyframes lairwalk2{0%,100%{transform:translate(0,0)}50%{transform:translate(-110px,-8px)}}
+@keyframes lairwalk3{0%,100%{transform:translate(0,0) rotate(-2deg)}50%{transform:translate(18px,-22px) rotate(2deg)}}
+
+.cage{position:absolute;left:50%;bottom:12%;transform:translateX(-50%);z-index:6;
+  width:clamp(124px,34vw,168px);height:clamp(155px,42vw,206px);
+  background:none;border:0;padding:0;display:flex;align-items:center;justify-content:center}
+.cagein{position:absolute;inset:8px 10px 14px;border-radius:10px;overflow:hidden;
+  background:radial-gradient(ellipse at 50% 70%,#4a3f5c,#221a2e);display:flex;align-items:center;justify-content:center}
+.cagepet{width:78%;height:78%;object-fit:contain;filter:drop-shadow(0 4px 4px rgba(0,0,0,.5));
+  animation:cagesad 2.4s ease-in-out infinite}
+@keyframes cagesad{0%,100%{transform:translateY(0) rotate(-1deg)}50%{transform:translateY(3px) rotate(1deg)}}
+.cageempty{font-family:var(--fd);font-size:12px;color:#9f95b5}
+.tear{position:absolute;font-size:12px;opacity:0;animation:tearfall 2.2s ease-in infinite}
+.tear.t1{left:34%;top:34%}
+.tear.t2{left:58%;top:38%;animation-delay:1.1s}
+@keyframes tearfall{0%{opacity:0;transform:translateY(0) scale(.8)}
+  30%{opacity:1}100%{opacity:0;transform:translateY(26px) scale(1.1)}}
+.cagebars{position:absolute;inset:0;width:100%;height:100%}
+.cagehint{position:absolute;left:50%;bottom:-4px;transform:translateX(-50%);white-space:nowrap;
+  font-family:var(--fd);font-size:10.5px;color:#3b1020;background:#ffd84a;border:2px solid #8a6a00;
+  border-radius:999px;padding:1px 9px;box-shadow:0 2px 0 #8a6a00}
+.cage.break .cagebars{animation:cagebreak .6s ease-out forwards}
+@keyframes cagebreak{0%{transform:none}25%{transform:translate(-3px,2px) rotate(-1.5deg)}
+  60%{transform:translate(4px,-2px) rotate(1.5deg)}100%{transform:translate(0,0) rotate(0)}}
+.hammertip{position:absolute;left:50%;bottom:34%;transform:translateX(-50%) rotate(-20deg);
+  z-index:9;font-size:44px;animation:hammerhit .6s ease-in-out}
+.hammertip[hidden]{display:none}
+@keyframes hammerhit{0%{transform:translate(-50%,-30px) rotate(-60deg);opacity:0}
+  40%{transform:translate(-50%,0) rotate(-10deg);opacity:1}
+  70%{transform:translate(-50%,-6px) rotate(-30deg)}100%{transform:translate(-50%,0) rotate(-20deg);opacity:1}}
+.lairquiz{position:absolute;left:8px;right:8px;bottom:8px;z-index:20;
+  background:#fffdf7;border:3px solid #171420;border-radius:18px;padding:10px 12px 12px;
+  box-shadow:0 -6px 0 rgba(0,0,0,.25),0 0 0 3px rgba(255,215,74,.55)}
+.lairquiz[hidden]{display:none}
+.lqsub{margin:0 0 4px;font-family:var(--fb);font-weight:800;font-size:11px;color:#7a5600;text-align:center}
+.lqq{font-family:var(--fd);font-size:clamp(30px,9vw,40px);text-align:center;color:#2f3d4b;
+  letter-spacing:1px;margin:2px 0 8px}
+.lqchoices{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.lqbtn{padding:12px 0;border-radius:14px;border:3px solid var(--line);background:#fff;
+  box-shadow:0 3px 0 var(--line);font-family:var(--fd);font-size:24px;color:var(--ink)}
+.lqbtn:active{transform:translateY(3px);box-shadow:0 0 0 var(--line)}
+.lqbtn.ok{background:#b7f29d;border-color:#1f7a35;box-shadow:0 3px 0 #1f7a35}
+.lqbtn.no{background:#ffe0d9;border-color:#c0452a;color:#a4422d}
+.lairskip{margin-top:8px;width:100%;padding:8px 0;border-radius:12px;border:2px solid var(--line);
+  background:#fff;font-family:var(--fd);font-size:12px;color:#5b6b7d;box-shadow:0 2px 0 var(--line)}
+.lairdone{position:absolute;left:10px;right:10px;top:50%;transform:translateY(-50%);z-index:22;
+  background:#fffdf7;border:3px solid #171420;border-radius:20px;padding:14px;text-align:center;
+  box-shadow:0 8px 0 rgba(0,0,0,.3)}
+.lairdone[hidden]{display:none}
+.ldemoji{font-size:46px;line-height:1;animation:hammerhit .5s ease-out}
+.lairdone b{display:block;font-family:var(--fd);font-size:18px;color:#2f3d4b;margin-top:2px}
+.lairdone p{font-family:var(--fb);font-weight:800;font-size:12.5px;color:#526274;margin:2px 0 10px}
+
+/* ---------- ④ 글자합체: 가로 모음 글자는 글자 위·조각 아래 ---------- */
+.mgstage.colstage{flex-direction:column;gap:5px;padding:8px 8px}
+.mgstage.colstage .mgtgt{font-size:clamp(50px,15vw,72px);line-height:.95}
+.mgstack.horiz{display:grid;grid-template-columns:auto auto;gap:5px 7px;justify-items:center;align-items:center}
+.mgstack.horiz .mgcell.jong{grid-column:1 / span 2}
+.mgstack.horiz .mgfix,.mgstack.horiz .mgcell{width:58px;height:50px;font-size:26px;border-radius:15px}
+.mgcells.vert{gap:5px}
+#play.v2mgmode .mg{gap:7px}
+#play.v2mgmode .mgstage{padding:8px 8px}
+#play.v2mgmode .mghint{font-size:12.5px}
+
+/* ---------- ⑤ 타자: 노란 힌트 없애고 분해 자모를 바로 크게 ---------- */
+#v-type .key.next,#v-type .key.shiftneed,#v-type .key.shiftneed.next{
+  background:#fff!important;border-color:#cfe2f2!important;border-bottom-color:#b6d3e9!important;
+  box-shadow:none!important;animation:none!important}
+#v-type .jm.next{background:linear-gradient(180deg,#eaf5ff,#d6ebff);border-color:#7fb4e0;color:#1b5fa8}
+#v-type .tword{font-size:clamp(58px,19vw,86px);gap:8px;letter-spacing:.02em}
+#v-type .tword .sy.cur{color:#1b5fa8;text-shadow:0 0 14px rgba(80,170,255,.6)}
+#v-type .tcomp{font-size:clamp(22px,6.4vw,30px);min-height:26px;color:#2f6fd0}
+#v-type .tcomp .arw{font-size:.7em;opacity:.7;margin:0 4px}
+#v-type .tguide{min-height:30px;gap:6px}
+#v-type .jm{font-size:19px;padding:1px 9px;min-width:30px}
+#v-type .tcard{padding:10px 10px}
+#v-type .tw{overflow-y:auto}
+
+/* ---------- ⑥ 소리 듣기 영역 축소 · 보기 잘림 방지 ---------- */
+#play.v2listen .qrow{height:clamp(112px,19vh,168px)}
+#play.v2listen .wlbadge{width:clamp(50px,13vw,86px);height:clamp(50px,13vw,86px);max-height:none}
+#play.v2listen .wltxt{margin-top:2px;font-size:clamp(16px,4.6vw,24px)}
+#play.v2listen .wlsub{margin-top:0;font-size:clamp(10px,2.4vw,13px)}
+#play .choices{align-content:start;margin-top:2px}
+#play .v2bigword{line-height:1.05;margin:2px 0}
+#play .v2q .v2bigword{font-size:clamp(42px,13.5vw,60px)}
+#play .qrow{height:clamp(92px,15.5vh,150px)}
+#play.v2listen .qrow{height:clamp(112px,19vh,168px)}
+
+/* R2 보정 — 스탯바 볼 아이콘·하단 탭 아이콘 확대 */
+.wallet .w-balls{flex:1.95 1 0}
+.bmini svg{width:17px;height:17px}
+.bmini b{font-size:11px}
+.wallet .w .wi{font-size:20px}
+.tab .ti{height:34px}
+.tab .ti svg{width:33px;height:33px}
+.tabs{padding-top:6px}
+/* 종료 버튼이 패널 아래 테두리에 잘리지 않게 */
+#play .tools{padding-bottom:8px}
+
+/* 글자합체 — 세로 결합형(모·수·고)도 보기 두 줄까지 한 화면에 */
+#play.v2mgmode .v2q{justify-content:flex-start;padding-top:2px;overflow:hidden}
+.mgstage.colstage{padding:6px 8px;gap:3px}
+.mgstage.colstage .mgtgt{font-size:clamp(44px,13vw,60px)}
+.mgstage.colstage .mgcell{width:60px;height:54px;font-size:27px;border-radius:16px}
+#play.v2mgmode .mg .mgpiece{width:clamp(66px,19vw,80px);height:clamp(54px,15vw,62px);
+  font-size:clamp(28px,8.4vw,34px);border-radius:16px}
+#play.v2mgmode .mg{gap:5px}
+.mgstack.horiz .mgfix,.mgstack.horiz .mgcell{width:56px;height:48px;font-size:25px}
+.mgstage.colstage{padding:4px 8px}
+#play.v2mgmode .mg .mgpiece{height:clamp(52px,14.5vw,60px)}
+#play.v2mgmode .mgstage.colstage .mgtgt{font-size:clamp(40px,12vw,54px)}
+/* 아지트 연구실 배경 이미지 (생성 일러스트) — 있으면 SVG 대신 */
+.lairstage{background-size:cover;background-position:center}
+.lairstage.hasimg .lairbg{display:none}
+.lairstage.hasimg{background-color:#1b1626}
+/* 감옥 — 조금 위로, 눈물은 계속 보이게 */
+.cage{bottom:15%}
+.tear{font-size:15px;animation-duration:2s}
+.cage.break .tear{display:none}
+.cagepet{animation:cagesad 2.4s ease-in-out infinite}
+
+/* 로켓단 일러스트 — 관장처럼 오른 뒤에 서고, 포켓몬은 왼 앞으로 */
+.rocketfig{position:absolute;right:0;bottom:0;z-index:3;display:none;pointer-events:none}
+.rocketfig img{display:block;height:clamp(100px,27vw,128px);width:auto;object-fit:contain;
+  filter:drop-shadow(0 6px 7px rgba(20,10,30,.5))}
+#bstage.rocketcast .rocketfig{display:block}
+#bstage.rocketcast .foefig{right:clamp(56px,16vw,76px);top:auto;bottom:0;z-index:4;align-items:flex-end}
+#bstage.rocketcast .foefig img{width:clamp(74px,20vw,98px);height:clamp(74px,20vw,98px)}
+#bstage.rocketcast .foe{top:8px}
+#bstage.rocketcast .evbanner{top:36%}
+@media (max-height:700px){
+  .rocketfig img{height:clamp(88px,24vw,110px)}
+}
+
+/* 보기 칸이 화면을 다 먹지 않게 — 한 칸 높이 상한 + 가운데 정렬 */
+#play .choices{align-content:center;grid-auto-rows:minmax(56px,min(132px,23vh))}
+#play.v2ja .choices{grid-auto-rows:minmax(56px,min(120px,21vh))}
+
+/* 자음·모음 탐험: 그림 카드가 없으니 문제 문구를 가운데 크게, 보기는 바로 아래 */
+#play.v2ja .v2q{flex:1 1 auto;display:flex;align-items:center;justify-content:center;min-height:0}
+#play.v2ja .v2q .v2prompt{font-size:clamp(19px,5.6vw,26px);line-height:1.35;text-align:center;
+  color:#1b5fa8;font-family:var(--fd);font-weight:400}
+#play.v2ja .choices{flex:0 0 auto;margin-bottom:4px}
+#play.v2ja .v2q{max-height:none;overflow:visible;padding:4px 6px}
+#play.v2ja .choices{margin-top:6px}
+
+/* ============================================================
+   마을 포켓몬 메뉴(말풍선) — 버튼을 크게, 높이는 내용만큼
+   ============================================================ */
+.bubble{left:10px;right:10px;bottom:10px;padding:10px 12px;height:auto;max-height:none;
+  align-items:center;gap:10px;border-radius:20px}
+.bubble img{width:64px;height:64px}
+.bubble .bi{height:auto;min-height:0;flex:1 1 auto}
+.bubble .bn{font-size:19px;line-height:1.15}
+.bubble .bs{font-size:11.5px}
+.bubble .bacts{height:auto;align-items:center;gap:6px;margin-top:8px}
+.bubble .bacts button{height:auto;min-height:38px;font-size:13.5px;padding:8px 13px;border-radius:12px;
+  border-width:2.5px;box-shadow:0 3px 0 var(--line);line-height:1}
+.bubble .bacts button.pry{box-shadow:0 3px 0 #8a6a00}
+
+/* 포획 시트 볼 4종 — SVG 아이콘 */
+.bball .dot{width:38px;height:38px;border:0;background:none;box-shadow:none;flex:0 0 auto;display:flex;
+  align-items:center;justify-content:center}
+.bball .dot svg{width:100%;height:100%;display:block;filter:drop-shadow(0 2px 1px rgba(0,0,0,.25))}
+.bball b{font-size:13.5px}
+.bball small{font-size:11px}

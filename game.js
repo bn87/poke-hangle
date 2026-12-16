@@ -24,6 +24,7 @@
     for (var i = r.length - 1; i > 0; i--) { var j = rnd(i + 1), t = r[i]; r[i] = r[j]; r[j] = t; }
     return r;
   }
+  function setDis(id, v) { var e = $(id); if (e) e.disabled = v; }
   function show(id) { var e = $(id); if (e) e.hidden = false; }
   function hide(id) { var e = $(id); if (e) e.hidden = true; }
 
@@ -262,7 +263,11 @@
   function totalBalls() { return G.balls.m + G.balls.s + G.balls.h + G.balls.x; }
   function refreshHUD() {
     $('w-candy').textContent = String(G.candy);
-    $('w-balls').textContent = String(totalBalls());
+    var bm = $('w-ball-m'), bs = $('w-ball-s'), bh = $('w-ball-h'), bx = $('w-ball-x');
+    if (bm) bm.textContent = String(G.balls.m || 0);
+    if (bs) bs.textContent = String(G.balls.s || 0);
+    if (bh) bh.textContent = String(G.balls.h || 0);
+    if (bx) bx.textContent = String(G.balls.x || 0);
     var b = 0;
     for (var i = 0; i < G.badges.length; i++) if (G.badges[i] < 8) b++;
     $('w-badges').textContent = b + '/8';
@@ -372,7 +377,7 @@
     }
     if (window.PKV2 && PKV2.core) {
       var vs = PKV2.core.S();
-      if (vs.learnOn !== false && (mode === 'word' || mode === 'jamo')) {
+      if (vs.learnOn !== false && (mode === 'word' || mode === 'jamo' || mode === 'cons' || mode === 'vow')) {
         /* 체육관은 낱말 놀이 세부 모드(wordPlay)를 물려받지 않고 여러 유형을 섞어 낸다 */
         var gymPlain = (B.mode === 'gym');
         var vq = (B.mode === 'adv' && PKV2.core.ADstate().on) ? PKV2.core.makeAdv() : PKV2.core.makeFree(mode, gymPlain);
@@ -441,7 +446,15 @@
   var SAFE = 25;
   /* 체육관은 관장전이라 조금 짧게, 그래도 20초는 넉넉히 준다 */
   var SAFE_GYM = 20;
-  function timeLimit() { return B.mode === 'gym' ? SAFE_GYM : SAFE; }
+  function timeLimit() {
+    if (B.mode === 'gym') return SAFE_GYM;
+    try {
+      var st = (window.PKV2 && PKV2.core) ? PKV2.core.S() : null;
+      var sec = st ? Number(st.sec) : SAFE;
+      if (sec >= 5 && sec <= 120) return sec;
+    } catch (e) { }
+    return SAFE;
+  }
 
   function renderHearts() {
     var h = $('hearts');
@@ -552,6 +565,91 @@
     mc.textContent = moveOf(t);
     mc.style.background = typeColor(t);
     renderHearts();
+    paintEvoGauge();
+  }
+
+  /* ---------- 2026-12-17: 파트너 승수 진화 (20판) ---------- */
+  var EVO_NEED = 20;
+  var EVO_AFTER = null;
+  function pwinMap() {
+    var st = ST.get('pk.pwins', {});
+    return (st && typeof st === 'object') ? st : {};
+  }
+  function pwinsOf(id) { return Number(pwinMap()[Number(id)] || 0); }
+  function paintEvoGauge() {
+    var box = $('ally-evo');
+    if (!box) return;
+    var id = allyId();
+    var d = mon(id);
+    var show = !!(d && d.x);
+    box.hidden = !show;
+    if (!show) return;
+    var w = Math.min(EVO_NEED, pwinsOf(id));
+    var bar = $('ally-evobar'), tx = $('ally-evotxt');
+    if (bar) bar.style.width = Math.round(w / EVO_NEED * 100) + '%';
+    if (tx) tx.textContent = w + '/' + EVO_NEED;
+  }
+  function partnerWin() {
+    var id = allyId();
+    var d = mon(id);
+    if (!d || !d.x) { paintEvoGauge(); return; }
+    var st = pwinMap();
+    var w = Number(st[id] || 0) + 1;
+    st[id] = w;
+    ST.set('pk.pwins', st);
+    paintEvoGauge();
+    if (w >= EVO_NEED) B.evoPending = id;
+  }
+  /* 승수 20을 채운 파트너의 진화 연출 → 랜덤 카드 까기 → 이어서 볼 던지기 */
+  function runPartnerEvolve() {
+    var id = Number(B.evoPending || allyId());
+    B.evoPending = 0;
+    var d = mon(id);
+    if (!d || !d.x) { openCatch(); return; }
+    var nx = d.x;
+    $('evo-go').textContent = '좋아!';
+    $('evo-go').hidden = true;
+    $('evo-img').classList.remove('shiver');
+    $('evo-img').src = monImg(id);
+    $('evo-text').textContent = d.n + ', 진화한다!';
+    show('ov-evolve');
+    play('say:evolve');
+    setTimeout(function () {
+      var fl = $('evo-flash');
+      if (fl) { fl.classList.remove('go'); void fl.offsetWidth; fl.classList.add('go'); }
+    }, 700);
+    setTimeout(function () {
+      $('evo-img').src = monImg(nx);
+      for (var i = 0; i < 14; i++) {
+        var sp = D.createElement('span');
+        sp.className = 'spark';
+        sp.textContent = pick(['✨', '⭐', '💫', '🌟']);
+        sp.style.left = '50%'; sp.style.top = '50%';
+        sp.style.setProperty('--dx', (Math.random() * 240 - 120) + 'px');
+        sp.style.setProperty('--dy', (Math.random() * 240 - 120) + 'px');
+        q('.evo', $('ov-evolve')).appendChild(sp);
+        (function (node) { setTimeout(function () { if (node.parentNode) node.parentNode.removeChild(node); }, 1100); })(sp);
+      }
+      $('evo-text').textContent = '축하해! ' + josa(mon(nx).n, '이', '가') + ' 되었어!';
+      play('say:evolved');
+    }, 1500);
+    setTimeout(function () {
+      var i2 = G.caught.indexOf(id);
+      if (i2 >= 0) G.caught.splice(i2, 1, nx);
+      if (G.dex.indexOf(nx) < 0) G.dex.push(nx);
+      if (G.partner === id) { G.partner = nx; ST.set('pk.partner', nx); }
+      var st = pwinMap(); st[id] = 0; st[nx] = 0; ST.set('pk.pwins', st);
+      delete G.injured[id];
+      saveInjured(); saveCaught(); saveDex();
+      B.allyId = nx;
+      paintAlly(); paintStart(); refreshHUD();
+      if (!$('dexwrap').hidden) paintDex();
+      $('evo-go').hidden = false;
+      EVO_AFTER = function () {
+        var rec = addCard(nx, 'h');
+        openGacha(rec, 'evo');
+      };
+    }, 2100);
   }
 
   function spawnFoe(diff, practice) {
@@ -579,25 +677,52 @@
     return ids[ids.length - 1];
   }
 
-  function startWild(diff, practice) {
-    if (!ensurePartner()) {
-      showMsg('모두 지쳤어!', '친구들이 모두 부상이라 싸울 수 없어요.\n마을의 🏥 병원에서 💉 주사기로 치료해 주세요!', openHospital);
+  /* 2026-12-17: 야생 조우 — 일반 9칸, 로켓단 5%는 18칸, 전설은 아주 가끔 */
+  var ROCKET_MONS = [52, 95, 109];
+  var ROCKET_NAMES = { 52: '나옹', 95: '롱스톤', 109: '또가스' };
+  var LEGEND_IDS = [144, 145, 146, 150, 151];
+  function rollEncounter() {
+    var ev = '', id;
+    if (Math.random() < 0.05) { ev = 'rocket'; id = pick(ROCKET_MONS); }
+    else if (Math.random() < 0.015) { ev = 'legend'; id = pick(LEGEND_IDS); }
+    else { id = spawnFoe(G.diff, B.practice); }
+    var d = mon(id);
+    var hp = ev === 'rocket' ? 18 : 9;
+    return { id: id, hp: hp, ev: ev, r: d.r || 0 };
+  }
+
+  /* 싸울 친구가 없을 때 — 빼앗겼는지, 모두 부상인지 알려 준다 */
+  function noFighter() {
+    if (!G.caught.length && stolenList().length) {
+      showMsg('친구를 빼앗겼어!', '로켓단이 친구를 데려갔어!\n마을의 로켓단 아지트에서 구해 와!', openLair, null, '아지트로');
       return;
     }
+    showMsg('모두 지쳤어!', '친구들이 모두 부상이라 싸울 수 없어요.\n마을의 🏥 병원에서 💉 주사기로 치료해 주세요!', openHospital);
+  }
+
+  function startWild(diff, practice) {
+    if (!ensurePartner()) { noFighter(); return; }
+    /* 합체 배틀이 아닌 판은 합체 상태를 반드시 내린다 (이전 판의 합체 문제가 새지 않게) */
+    if (window.PKV2 && PKV2.merge) PKV2.merge._active = false;
     B.ticked = false; B.injuredNow = null;
     B.mode = 'wild'; B.diff = diff; B.practice = !!practice;
     B.qmode = G.qmode || 'word';
     G.diff = diff; ST.set('pk.diff', diff);
-    var id = spawnFoe(diff, B.practice);
+    var enc = rollEncounter();
+    var id = enc.id;
     var d = mon(id);
-    B.foe = { id: id, max: 5 + (d.r || 0), hp: 5 + (d.r || 0), r: d.r || 0 };
+    B.enc = enc.ev;
+    B.foe = { id: id, max: enc.hp, hp: enc.hp, r: d.r || 0 };
     B.hearts = 3; B.hpCost = {}; B.pendingNext = false; B.combo = 0; B.busy = false; B.correct = 0; B.throwing = false;
+    B.winCounted = false; B.evoPending = 0;
     B.gym = null;
     B.catch = { phase: 'normal', fails: 0, downs: 0 };
     B.pendingCard = null;
     beginBattle();
     playModeIntro((B.qmode === 'jamo') ? { type: 'jamo' }
-      : { type: 'word', wordPlay: (window.PKV2 && PKV2.core) ? PKV2.core.S().wordPlay : '' });
+      : (B.qmode === 'cons') ? { type: 'cons' }
+        : (B.qmode === 'vow') ? { type: 'vow' }
+          : { type: 'word', wordPlay: (window.PKV2 && PKV2.core) ? PKV2.core.S().wordPlay : '' });
   }
 
   /* 게임에 들어갈 때 게임 방법을 한 번만 말해 준다 (야생 포켓몬 등장 멘트 대신) */
@@ -630,11 +755,75 @@
     $('foe-img').style.transform = 'none';
     $('foe-img').className = '';
     $('foe-hp').style.width = '100%';
-    $('foe-hpwrap').classList.remove('low');
+    var hpw = $('foe-hpwrap');
+    if (hpw) {
+      var cells = (B.foe.max === 18) ? 18 : 9;
+      hpw.setAttribute('data-cells', String(cells));
+      hpw.style.setProperty('--n', String(cells));
+      hpw.classList.remove('low');
+    }
     paintAlly();
     fxResize();
+    encounterFx();
     B.q = null;
     setTimeout(function () { if (B.active) askQuestion(); }, 900);
+  }
+
+  /* ---------- 2026-12-17: 전설·로켓단 등장 연출 ---------- */
+  var evBannerT = 0;
+  function showBanner(text, kind) {
+    var bn = $('ev-banner'), tx = $('ev-banner-txt');
+    if (!bn || !tx) return;
+    tx.textContent = text;
+    bn.className = 'evbanner' + (kind ? ' ' + kind : '');
+    bn.hidden = false;
+    clearTimeout(evBannerT);
+    evBannerT = setTimeout(function () { bn.hidden = true; }, 3200);
+  }
+  function hideBanner() {
+    var bn = $('ev-banner');
+    if (bn) bn.hidden = true;
+    clearTimeout(evBannerT);
+  }
+  function sparkleFx(kind) {
+    var box = $('ev-fx');
+    if (!box) return;
+    var chars = kind === 'rocket' ? ['💥', '⭐', '✨'] : ['✨', '⭐', '💫', '🌟'];
+    var html = '';
+    for (var i = 0; i < 14; i++) {
+      html += '<i style="left:' + (6 + Math.random() * 86) + '%;top:' + (8 + Math.random() * 62) +
+        '%;animation-delay:' + (Math.random() * 1.4).toFixed(2) + 's">' + pick(chars) + '</i>';
+    }
+    box.innerHTML = html;
+    box.hidden = false;
+  }
+  function clearEncounter() {
+    var box = $('ev-fx');
+    if (box) { box.hidden = true; box.innerHTML = ''; }
+    var st = $('bstage');
+    if (st) st.classList.remove('rocketcast', 'legendcast');
+    hideBanner();
+    var rf = $('rocket-fig');
+    if (rf) rf.removeAttribute('src');
+  }
+  function encounterFx() {
+    var st = $('bstage');
+    if (!st) return;
+    clearEncounter();
+    if (!B.enc) return;
+    var rf = $('rocket-fig');
+    if (B.enc === 'rocket') {
+      st.classList.add('rocketcast');
+      if (rf && window.R2_ROCKET_IMG) rf.src = window.R2_ROCKET_IMG;
+      showBanner('로켓단이 나타났다!', 'rocket');
+      sparkleFx('rocket');
+      say(['r2.rocket', 'r2.rocket2']);
+    } else if (B.enc === 'legend') {
+      st.classList.add('legendcast');
+      showBanner('전설의 포켓몬이 나타났다!', 'legend');
+      sparkleFx('legend');
+      say(['r2.legend']);
+    }
   }
 
   /* 이전 배틀의 낱말카드·보기·힌트가 잠짝 보이지 않도록 문제 영역을 먼저 비운다 */
@@ -660,8 +849,8 @@
     setTimerFace(B.practice ? '∞' : '⏱', B.practice ? '무제한' : (B.mode === 'gym' ? '20초' : '25초'), B.practice ? 'prac' : 'wait');
     $('ring').style.opacity = '0';
     $('ring').style.strokeDashoffset = '0';
-    $('btn-hint').disabled = true;
-    $('btn-drop').disabled = true;
+    setDis('btn-hint', true);
+    setDis('btn-drop', true);
     /* 지난 전투의 콤보·데미지 숫자·이모티콘·깜빡임이 남지 않게 */
     var cb0 = $('combo');
     if (cb0) { cb0.classList.remove('go'); cb0.textContent = ''; }
@@ -721,8 +910,8 @@
     clearWaiting();
     if (q.v2 && window.PKV2 && PKV2.core) {
       if (PKV2.core.sanitize) { try { PKV2.core.sanitize(q); } catch (e) { } }
-      $('btn-hint').disabled = false;
-      $('btn-drop').disabled = false;
+      setDis('btn-hint', false);
+      setDis('btn-drop', false);
       var wc0 = $('wcard');
       if (wc0) { wc0.classList.remove('shake'); }
       try {
@@ -769,8 +958,8 @@
         box.appendChild(b);
       })(i);
     }
-    $('btn-hint').disabled = (q.kind !== 'word');
-    $('btn-drop').disabled = false;
+    setDis('btn-hint', (q.kind !== 'word'));
+    setDis('btn-drop', false);
     startTimer();
     /* 체력 회복 직후·다시 도전을 누른 순간에는 터치 안에서 바로 재생해야 모바일에 막히지 않는다 */
     if (voiceNow) play(q.key);
@@ -813,8 +1002,8 @@
     $('choices').className = 'choices readyone';
     $('choices').innerHTML = '<div class="choice ph ready">문제를 준비하고 있어요</div>';
     $('timer').style.opacity = '.15';
-    $('btn-hint').disabled = true;
-    $('btn-drop').disabled = true;
+    setDis('btn-hint', true);
+    setDis('btn-drop', true);
   }
   function clearWaiting() {
     var qh0 = $('qhint');
@@ -1002,6 +1191,14 @@
     B.foe.hp = Math.max(0, B.foe.hp - dmg);
     var pct = B.foe.hp / B.foe.max * 100;
     $('foe-hp').style.width = pct + '%';
+    var hw = $('foe-hpwrap');
+    if (hw) {
+      var cc = (B.foe.max === 18) ? 18 : 9;
+      if (hw.getAttribute('data-cells') !== String(cc)) {
+        hw.setAttribute('data-cells', String(cc));
+        hw.style.setProperty('--n', String(cc));
+      }
+    }
     $('foe-hpwrap').classList.toggle('low', pct <= 34);
     gymHpSay();
     var d = $('dmg');
@@ -1125,6 +1322,8 @@
 
   function flee() {
     B.active = false; syncExitBtn(); stopTimer(); stopFrames();
+    /* 로켓단과 싸우다 하트를 다 잃으면 현재 파트너를 빼앗긴다 */
+    if (B.enc === 'rocket') { fleeToRocket(); return; }
     injurePartner();
     if (B.mode === 'gym') {
       play('say:gymlose');
@@ -1145,6 +1344,8 @@
 
   function winBattle() {
     B.active = false; syncExitBtn(); stopTimer();
+    /* 파트너 진화 게이지 — 이긴 판마다 승수 +1 (20판이면 진화) */
+    if (!B.winCounted) { B.winCounted = true; partnerWin(); }
     var img = $('foe-img');
     img.classList.remove('faint', 'hit');
     img.style.opacity = '1';
@@ -1164,6 +1365,7 @@
     play('say:hpzero');
     setTimeout(function () {
       if (B.mode === 'gym') gymWin();
+      else if (B.evoPending) runPartnerEvolve();
       else openCatch();
     }, 1500);
   }
@@ -1520,6 +1722,8 @@
     qa('.ballfly', $('bstage')).forEach(function (n) { if (n.parentNode) n.parentNode.removeChild(n); });
     emoClear();
     clearWaiting();
+    clearEncounter();
+    B.enc = '';
     $('combo').classList.remove('go');
     paintStart();
     refreshHUD();
@@ -1973,7 +2177,7 @@
       };
     }
     PETS.blocks = [];
-    ['btn-hosp', 'btn-shop'].forEach(function (bid) {
+    ['btn-hosp', 'btn-shop', 'btn-lair'].forEach(function (bid) {
       var el = $(bid);
       if (!el) return;
       var bb = el.getBoundingClientRect();
@@ -2217,7 +2421,7 @@
     b.className = 'bubble';
     var tt = '';
     (d.t || []).forEach(function (t) { tt += '<span class="tchip" style="background:' + typeColor(t) + '">' + typeName(t) + '</span>'; });
-    var canEvo = d.x && G.candy >= 10;
+    var canEvo = d.x && G.candy >= EVO_CANDY;
     var isPartner = G.partner === id;
     b.innerHTML =
       '<img src="' + monImg(id) + '" alt="">' +
@@ -2225,7 +2429,7 @@
       (d.leg ? ' <span class="tchip" style="background:#c08b00">전설</span>' : '') + '</div>' +
       '<div class="bacts">' +
       (isPartner ? '<button disabled>파트너</button>' : '<button class="pry" data-a="partner">⚔️ 파트너로</button>') +
-      (d.x ? '<button data-a="evo"' + (canEvo ? '' : ' disabled') + '>🍬 진화 (10)</button>' : '') +
+      (d.x ? '<button class="pry evo" data-a="evo"' + (canEvo ? '' : ' disabled') + '>🍬 진화 (' + EVO_CANDY + ')</button>' : '') +
       '<button data-a="close">닫기</button>' +
       '</div></div>';
     $('ranch').appendChild(b);
@@ -2301,8 +2505,8 @@
     $('dm-msg').textContent = d.x ? ('진화하면 ' + josa(mon(d.x).n, '이', '가') + ' 돼요!') : '더 진화하지 않아요.';
     var evo = $('dm-evo');
     evo.hidden = !d.x;
-    evo.disabled = !(d.x && G.candy >= 10 && owned);
-    evo.textContent = '🍬 진화하기 (' + G.candy + '/10) · 성공 30%';
+    evo.disabled = !(d.x && G.candy >= EVO_CANDY && owned);
+    evo.textContent = '🍬 진화하기 (' + G.candy + '/' + EVO_CANDY + ') · 성공 30%';
     $('dm-partner').hidden = !owned || G.partner === id;
     monCb = id;
     show('ov-mon');
@@ -2312,14 +2516,15 @@
   /* ============================================================
      EVOLUTION
      ============================================================ */
+  var EVO_CANDY = 50;   /* 2026-12-17: 사탕 진화 비용 10 → 50 */
   function startEvolve(id) {
     var d = mon(id);
     if (!d.x) { toast('더 진화하지 않아요'); return; }
-    if (G.candy < 10) { toast('🍬 사탕이 ' + (10 - G.candy) + '개 더 필요해'); return; }
+    if (G.candy < EVO_CANDY) { toast('🍬 사탕이 ' + (EVO_CANDY - G.candy) + '개 더 필요해'); return; }
     if (G.caught.indexOf(id) < 0) { toast('마을에 있는 친구만 진화할 수 있어'); return; }
     hide('ov-mon');
     if (PETS.bubble && PETS.bubble.parentNode) { PETS.bubble.parentNode.removeChild(PETS.bubble); PETS.bubble = null; }
-    G.candy -= 10; saveCandy();
+    G.candy -= EVO_CANDY; saveCandy();
     var nx = d.x;
     var evoOk = Math.random() < 0.3;
     $('evo-go').textContent = '좋아!';
@@ -2341,7 +2546,7 @@
         play('say:wrong');
         $('evo-go').textContent = '아쉬워…';
         $('evo-go').hidden = false;
-        toast('🍬 사탕 10개를 잃었어…');
+        toast('🍬 사탕 ' + EVO_CANDY + '개를 잃었어…');
         return;
       }
       $('evo-img').src = monImg(nx);
@@ -2522,11 +2727,8 @@
   }
 
   function scheduleHint() {
+    /* 2026-12-17: 몇 초 뒤 힌트를 띄우지 않는다 — 분해 자모는 문제와 함께 바로 보여 준다. */
     if (TY.hintTimer) { clearTimeout(TY.hintTimer); TY.hintTimer = 0; }
-    var lv = TY.hintLv || HINT_AUTO;
-    /* 기본은 3초 뒤 자모 힌트가 저절로 나온다 (1~5 버튼 대신) */
-    if (lv === 2) TY.hintTimer = setTimeout(function () { TY.hintShown = true; drawType(); }, HINT_DELAY);
-    else if (lv === 3) TY.hintTimer = setTimeout(function () { TY.hintShown = true; drawType(); }, 5000);
   }
 
 
@@ -2647,15 +2849,11 @@
     var ha = $('thauto');
     var dictNow2 = (TY.hintLv || 1) >= 5;
     if (ha) {
-      ha.textContent = dictNow2
-        ? '받아쓰기 · 소리만 듣고 써요'
-        : ((TY.hintLv || 1) <= 1 ? '힌트는 처음부터 보여요' : '3초 뒤에 힌트가 나와요');
+      ha.textContent = dictNow2 ? '받아쓰기 · 소리만 듣고 써요' : '분해 자모를 보고 쳐 봐요';
       ha.classList.toggle('dict', !!dictNow2);
     }
     /* 받아쓰기에서는 '힌트' 머리말을 감춰 부제만 크게 읽히게 */
-    var thl = q('#thint .thl');
-    if (thl) thl.hidden = dictNow2;
-    var showHint = ((TY.hintLv || 1) <= 1) || TY.hintShown;
+    var showHint = (TY.hintLv || 1) < 5;
     var g = '';
     /* 받아쓰기(힌트 없이)에서는 다음 글자 칩을 아예 그리지 않는다 */
     if (cur && showHint) {
@@ -5154,8 +5352,10 @@
   /* 파트너가 부상이면 건강한 친구가 대신 나선다.
      단, 저장된 파트너(pk.partner)는 바꾸지 않는다 — 치유되면 파트너로 돌아온다. */
   function ensurePartner() {
+    if (!G.caught.length) return false;
     B.allyId = Number(G.partner);
-    if (!isHurt(G.partner)) return true;
+    if (G.caught.indexOf(Number(G.partner)) < 0) B.allyId = G.caught[0];
+    if (!isHurt(B.allyId)) return true;
     var h = healthyIds();
     if (!h.length) return false;
     B.allyId = h[0];
@@ -5334,12 +5534,177 @@
     paintShop();
   }
 
+
+  /* ============================================================
+     로켓단 아지트 · 빼앗긴 파트너 구출 (2026-12-17)
+     ============================================================ */
+  var LAIR = { q: null, id: 0 };
+  function stolenList() {
+    var v = ST.get('pk.stolen', []);
+    if (!v || !v.length) return [];
+    return v.map(Number).filter(function (n) { return n > 0; });
+  }
+  function saveStolen(v) { ST.set('pk.stolen', v || []); }
+  function refreshLairBadge() {
+    var b = $('lair-badge');
+    if (!b) return;
+    var n = stolenList().length;
+    b.hidden = n <= 0;
+    b.textContent = String(n);
+    var btn = $('btn-lair');
+    if (btn) btn.classList.toggle('warn', n > 0);
+  }
+  /* 로켓단에게 파트너를 빼앗긴다 (도감·카드는 그대로 유지) */
+  function fleeToRocket() {
+    var pid = Number(allyId());
+    var d = mon(pid);
+    var list = stolenList();
+    if (list.indexOf(pid) < 0) list.push(pid);
+    saveStolen(list);
+    var i = G.caught.indexOf(pid);
+    if (i >= 0) G.caught.splice(i, 1);
+    delete G.injured[pid];
+    saveInjured(); saveCaught();
+    if (Number(G.partner) === pid) {
+      var rest = G.caught.slice();
+      G.partner = rest.length ? rest[0] : 0;
+      ST.set('pk.partner', G.partner);
+    }
+    B.allyId = null;
+    refreshHUD(); refreshLairBadge(); paintStart(); updateRanchTools();
+    play('r2.stolen');
+    var jp = (window.PKV2 && PKV2.josaPart) ? PKV2.josaPart : function () { return '을'; };
+    setTimeout(function () {
+      showMsg('로켓단에게 빼앗겼어!', d.n + jp(d.n, '을', '를') + ' 로켓단이 데려갔어!\n마을의 로켓단 아지트에서 구해 와!',
+        function () {
+          stopFrames();
+          endBattle();
+          switchTab('ranch');
+          ranchView = 'ranch';
+          refreshRanch();
+          setTimeout(openLair, 350);
+        }, null, '아지트로 가기');
+    }, 520);
+  }
+
+  function openLair() {
+    var list = stolenList();
+    var id = list.length ? list[list.length - 1] : 0;
+    LAIR.id = id;
+    LAIR.q = null;
+    var pet = $('cage-pet'), empty = $('cage-empty'), hint = $('cage-hint'), cage = $('cage');
+    if (pet) { pet.src = id ? monImg(id) : ''; pet.hidden = !id; }
+    if (empty) empty.hidden = !!id;
+    if (hint) hint.hidden = !id;
+    if (cage) { cage.classList.remove('break'); }
+    /* 돌아다니는 로켓단 포켓몬 — 감옥에 갇힌 친구와 같은 포켓몬은 피한다 */
+    var lm = [52, 109, 95].filter(function (n) { return n !== id; });
+    ['lm1', 'lm2', 'lm3'].forEach(function (k, i) {
+      var el = $(k);
+      if (el) { var im = el.querySelector('img'); if (im) im.src = monImg(lm[i % lm.length]); }
+    });
+    var rf = $('rocket-img');
+    if (rf && window.R2_ROCKET_IMG) rf.src = window.R2_ROCKET_IMG;
+    var stg0 = $('lairstage');
+    if (stg0 && window.R2_LAIR_IMG) {
+      stg0.style.backgroundImage = 'url("' + window.R2_LAIR_IMG + '")';
+      stg0.classList.add('hasimg');
+    }
+    if ($('lair-quiz')) $('lair-quiz').hidden = true;
+    if ($('lair-done')) $('lair-done').hidden = true;
+    if ($('hammer')) $('hammer').hidden = true;
+    var say0 = $('rocket-say');
+    if (say0) say0.textContent = id
+      ? (list.length > 1 ? '빼앗은 친구가 ' + list.length + '마리나 있다! 문을 부숴 봐라!' : '네 친구는 우리가 가져갔다! 문을 부술 수 있으면 가져가 봐라!')
+      : '아지트는 조용하다... 지금은 빼앗은 친구가 없네!';
+    show('ov-lair');
+    if (id) play('r2.hideout');
+  }
+  function closeLair() {
+    hide('ov-lair');
+    LAIR.q = null;
+    refreshLairBadge();
+    refreshRanch();
+  }
+  function lairQuiz() {
+    if (!LAIR.id) { toast('지금은 빼앗긴 친구가 없어요'); return; }
+    var a = 10 + rnd(9);            /* 10~18 */
+    var plus = Math.random() < 0.5;
+    var b = 1 + rnd(8);             /* 1~8 */
+    if (!plus && b > a) plus = true;
+    var ans = plus ? a + b : a - b;
+    LAIR.q = ans;
+    var qq = $('lq-q');
+    if (qq) qq.textContent = a + (plus ? ' + ' : ' - ') + b + ' = ?';
+    var sub = $('lq-sub');
+    if (sub) sub.textContent = '망치로 문을 부수려면 계산을 맞혀!';
+    var opts = [ans], guard = 0;
+    while (opts.length < 4 && guard++ < 60) {
+      var v = ans + (rnd(7) - 3);
+      if (v < 1 || v > 99 || opts.indexOf(v) >= 0) continue;
+      opts.push(v);
+    }
+    opts = shuffled(opts);
+    var box = $('lq-choices');
+    if (box) {
+      box.innerHTML = '';
+      opts.forEach(function (v) {
+        var btn = D.createElement('button');
+        btn.className = 'lqbtn';
+        btn.textContent = String(v);
+        btn.addEventListener('click', function () { lairAnswer(v, btn); }, false);
+        box.appendChild(btn);
+      });
+    }
+    if ($('lair-quiz')) $('lair-quiz').hidden = false;
+    tone(720);
+  }
+  function lairAnswer(v, btn) {
+    if (!LAIR.q) return;
+    if (v !== LAIR.q) {
+      if (btn) { btn.classList.add('no'); btn.disabled = true; }
+      tone(200);
+      var pn = $('lair-quiz');
+      if (pn) { pn.classList.remove('shake'); void pn.offsetWidth; pn.classList.add('shake'); }
+      return;
+    }
+    LAIR.q = null;
+    if ($('lair-quiz')) $('lair-quiz').hidden = true;
+    var hm = $('hammer');
+    if (hm) { hm.hidden = false; }
+    tone(520); setTimeout(function () { tone(760); }, 120); setTimeout(function () { tone(1040); }, 260);
+    var cage = $('cage');
+    if (cage) cage.classList.add('break');
+    setTimeout(function () { if (hm) hm.hidden = true; }, 950);
+    setTimeout(lairRescue, 900);
+  }
+  function lairRescue() {
+    var id = Number(LAIR.id);
+    var list = stolenList();
+    var i = list.indexOf(id);
+    if (i >= 0) list.splice(i, 1);
+    saveStolen(list);
+    if (id) {
+      if (G.caught.indexOf(id) < 0) G.caught.push(id);
+      if (!Number(G.partner)) { G.partner = id; ST.set('pk.partner', id); }
+      saveCaught();
+    }
+    var d = mon(id);
+    var t = $('lair-done-title'), m = $('lair-done-msg');
+    if (t) t.textContent = '문을 부쉈어!';
+    if (m) m.textContent = (d && d.n ? d.n : '친구') + '가 마을로 무사히 돌아왔어!';
+    if ($('lair-done')) $('lair-done').hidden = false;
+    play('r2.rescue');
+    refreshHUD(); refreshLairBadge(); paintStart(); updateRanchTools();
+  }
+
   function updateRanchTools() {
     var n = injuredCount();
     var b = $('hosp-badge');
     if (b) { b.hidden = n <= 0; b.textContent = String(n); }
     var btn = $('btn-hosp');
     if (btn) btn.classList.toggle('warn', n > 0);
+    refreshLairBadge();
   }
 
   /* ============================================================
@@ -5397,11 +5762,9 @@
      V2 연동 브리지 (v2_core / v2_merge / v2_ui 와 연결)
      ============================================================ */
   function v2StartBattle(opts) {
-    if (!ensurePartner()) {
-      showMsg('모두 지쳤어!', '친구들이 모두 부상이라 싸울 수 없어요.\n마을의 🏥 병원에서 💉 주사기로 치료해 주세요!', openHospital);
-      return;
-    }
+    if (!ensurePartner()) { noFighter(); return; }
     opts = opts || {};
+    if (window.PKV2 && PKV2.merge && opts.label !== '합체 배틀' && !opts.merge) PKV2.merge._active = false;
     B.ticked = false; B.injuredNow = null;
     B.mode = opts.mode === 'adv' ? 'adv' : 'free';
     B.diff = G.diff;
@@ -5410,10 +5773,14 @@
     B.practice = pr0; PRACTICE.on = pr0;
     B.t.left = null;
     B.qmode = (G.qmode || 'word');
-    var id = spawnFoe(G.diff, B.practice);
+    var enc = rollEncounter();
+    var id = enc.id;
     var d = mon(id);
-    B.foe = { id: id, max: opts.hp || 12, hp: opts.hp || 12, r: d.r || 0 };
+    B.enc = enc.ev;
+    var hp0 = opts.hp ? Math.max(enc.hp, opts.hp) : enc.hp;
+    B.foe = { id: id, max: hp0, hp: hp0, r: d.r || 0 };
     B.hearts = 3; B.hpCost = {}; B.pendingNext = false; B.combo = 0; B.busy = false; B.correct = 0; B.throwing = false;
+    B.winCounted = false; B.evoPending = 0;
     B.gym = null; B.catch = { phase: 'normal', fails: 0, downs: 0 }; B.pendingCard = null;
     switchTab('battle');
     beginBattle();
@@ -5660,7 +6027,7 @@
         c += (code >= 0 && code <= 11171) ? CHO[Math.floor(code / 588)] : '?';
       }
       toast('초성 힌트: ' + c);
-      $('btn-hint').disabled = true;
+      setDis('btn-hint', true);
     });
     on($('btn-drop'), 'click', function () {
       if (!B.q || B.busy) return;
@@ -5673,7 +6040,7 @@
       if (!cand.length) return;
       var k = pick(cand);
       btns[k].classList.add('gone');
-      $('btn-drop').disabled = true;
+      setDis('btn-drop', true);
     });
     on($('btn-run'), 'click', exitBattleAsk);
     if ($('t-quit')) on($('t-quit'), 'click', function () {
@@ -5705,12 +6072,14 @@
       var o = GACH.origin;
       closeGacha();
       if (o === 'catch') endBattle();
+      else if (o === 'evo') openCatch();
       else if (activeTab === 'ranch') refreshRanch();
     });
     if ($('g-book')) on($('g-book'), 'click', function () {
       var o = GACH.origin;
       closeGacha();
       if (o === 'catch') endBattle();
+      else if (o === 'evo') { openCatch(); return; }
       switchTab('ranch'); ranchView = 'card'; refreshRanch();
     });
     if ($('btn-hosp')) on($('btn-hosp'), 'click', function (e) {
@@ -5725,6 +6094,19 @@
     if ($('syr-close')) on($('syr-close'), 'click', function () { HOSP.sum = null; hide('ov-syr'); });
     if ($('syr-ok')) on($('syr-ok'), 'click', function () { hide('ov-syr'); paintHospital(); });
     if ($('shop-close')) on($('shop-close'), 'click', function () { hide('ov-shop'); });
+    /* 로켓단 아지트 */
+    if ($('btn-lair')) on($('btn-lair'), 'click', function (e) { if (e) e.stopPropagation(); openLair(); });
+    if ($('lair-close')) on($('lair-close'), 'click', closeLair);
+    if ($('cage')) on($('cage'), 'click', function (e) { if (e) e.stopPropagation(); lairQuiz(); });
+    if ($('lq-close')) on($('lq-close'), 'click', function () { $('lair-quiz').hidden = true; LAIR.q = null; });
+    if ($('lair-ok')) on($('lair-ok'), 'click', closeLair);
+    /* 상단 스탯바: 도감·카드를 눌러 바로 이동 */
+    if ($('w-go-dex')) on($('w-go-dex'), 'click', function () {
+      switchTab('ranch'); ranchView = 'dex'; refreshRanch();
+    });
+    if ($('w-go-card')) on($('w-go-card'), 'click', function () {
+      switchTab('ranch'); ranchView = 'card'; refreshRanch();
+    });
     if ($('chest-close')) on($('chest-close'), 'click', function () { hide('ov-chest'); });
     if ($('chest-ok')) on($('chest-ok'), 'click', function () { closeChest(); });
     if ($('chest-card')) on($('chest-card'), 'click', function () {
@@ -5775,6 +6157,7 @@
       hide('ov-evolve');
       paintStart(); paintAlly(); renderRanch();
       if (!$('dexwrap').hidden) paintDex();
+      if (EVO_AFTER) { var f = EVO_AFTER; EVO_AFTER = null; f(); }
     });
     on($('dm-close'), 'click', function () { hide('ov-mon'); });
     on($('dm-evo'), 'click', function () { if (monCb) startEvolve(monCb); });
@@ -5826,13 +6209,14 @@
      ============================================================ */
   var PLAY_GROUPS = {
     merge: {
-      t: '🧩 글자 합체', s: '자음·모음부터 받침까지 차근차근',
+      t: '🧩 글자 합체', s: '자음·모음부터 받침까지 6가지',
       items: [
-        { k: 'jamo', e: '🔤', n: '① 자음·모음 찾기', d: 'ㄱ·ㅏ를 찾아요' },
-        { k: 'mg1', e: '🧩', n: '② 글자 만들기', d: 'ㄱ+ㅏ=가' },
-        { k: 'mg2', e: '🅰️', n: '③ 모음 바꾸기', d: '가·거·고' },
-        { k: 'mg3', e: '🔠', n: '④ 자음 바꾸기', d: '가·나·다' },
-        { k: 'mg6', e: '📦', n: '⑤ 받침 붙이기', d: '바+ㅁ=밤' }
+        { k: 'cj', e: '🔤', n: '① 자음탐험', d: '‘이응’을 듣고 찾아요' },
+        { k: 'vw', e: '🅰️', n: '② 모음탐험', d: '‘아’ 소리를 듣고 찾아요' },
+        { k: 'mg3', e: '🔠', n: '③ 자음찾기', d: '가·나·다 — 자음을 골라요' },
+        { k: 'mg2', e: '🔄', n: '④ 모음찾기', d: '가·거·고 — 모음을 골라요' },
+        { k: 'mg6', e: '📦', n: '⑤ 받침붙이기', d: '바 + ㅁ = 밤' },
+        { k: 'mg4', e: '🧩', n: '⑥ 글자 만들기', d: 'ㄱ + ㅏ = 가' }
       ]
     },
     word: {
@@ -5882,20 +6266,22 @@
   }
   function startPlayItem(k) {
     closePlay();
-    if (k === 'jamo') {
-      /* ① 자음·모음 찾기 → 8단계 선택 팝업(‘어디로 떠날까?’)에서 고른다 (2026-12-14) */
-      if (window.PKV2 && PKV2.ui && PKV2.ui.openStages) {
-        PKV2.ui.openStages('merge');
-        return;
-      }
-      G.qmode = 'jamo'; ST.set('pk.qmode', 'jamo'); paintModes();
+    /* 2026-12-17: 글자합체 6종 — 자음탐험·모음탐험은 야생 배틀, 나머지는 합체 배틀 */
+    if (k === 'cj' || k === 'vw') {
+      var qm = (k === 'cj') ? 'cons' : 'vow';
+      G.qmode = qm;
+      ST.set('pk.qmode', qm);
+      paintModes();
+      unlockAudio();
       startWild(G.diff, isPracticeNow());
       return;
     }
     if (k.indexOf('mg') === 0) {
       var lv = Number(k.slice(2)) || 1;
+      unlockAudio();
       PKV2.merge.start(lv);
-      toast('🧩 ' + PLAY_GROUPS.merge.items.filter(function (x) { return x.k === k; })[0].n.slice(2));
+      var it0 = PLAY_GROUPS.merge.items.filter(function (x) { return x.k === k; })[0];
+      if (it0) toast('🧩 ' + it0.n.slice(2));
       return;
     }
     if (k.charAt(0) === 'w') {
@@ -5951,7 +6337,9 @@
       shop: openShop, startSyringe: startSyringe, HOSP: HOSP, buyBall: buyBall,
       ensurePartner: ensurePartner, startEvolve: startEvolve,
       newQuestion: newQuestion, ENG: ENG, PRACTICE: PRACTICE, TYPE1: TYPE1, TYPE2: TYPE2, TYPE3: TYPE3,
-      newSum: newSum, chestAnswer: chestAnswer, rollChest: rollChest, revive: catchRevive, catchLose: catchLose, grantAll: grantAllGrades, six: function () {
+      newSum: newSum, chestAnswer: chestAnswer, rollChest: rollChest, revive: catchRevive, catchLose: catchLose, grantAll: grantAllGrades,
+      enc: function (k) { B.enc = k; encounterFx(); }, win: winBattle, flee: flee, steal: fleeToRocket,
+      lair: openLair, lairQuiz: lairQuiz, evo: runPartnerEvolve, six: function () {
         for (var i = 0; i < 3; i++) G.cards.push({ id: 25 + i, g: i, t: Date.now() });
         saveCards(); refreshHUD();
       }
