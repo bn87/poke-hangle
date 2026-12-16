@@ -5692,7 +5692,14 @@
     var d = mon(id);
     var t = $('lair-done-title'), m = $('lair-done-msg');
     if (t) t.textContent = '문을 부쉈어!';
-    if (m) m.textContent = (d && d.n ? d.n : '친구') + '가 마을로 무사히 돌아왔어!';
+    var nm = (d && d.n) ? d.n : '친구';
+    var jp = (window.PKV2 && PKV2.josaPart) ? PKV2.josaPart : function (w, a, b) { return b; };
+    if (m) m.textContent = nm + jp(nm, '이', '가') + ' 마을로 무사히 돌아왔어!';
+    /* 감옥은 비운다 — 구출된 친구는 더 이상 갇혀 있지 않다 */
+    var pet0 = $('cage-pet'), empty0 = $('cage-empty'), hint0 = $('cage-hint');
+    if (pet0) { pet0.hidden = true; pet0.removeAttribute('src'); }
+    if (empty0) { empty0.hidden = false; empty0.textContent = '구출 완료!'; }
+    if (hint0) hint0.hidden = true;
     if ($('lair-done')) $('lair-done').hidden = false;
     play('r2.rescue');
     refreshHUD(); refreshLairBadge(); paintStart(); updateRanchTools();
