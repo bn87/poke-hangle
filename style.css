@@ -2992,3 +2992,14 @@ img[src=""]{display:none!important;visibility:hidden!important}
 .bball .dot svg{width:100%;height:100%;display:block;filter:drop-shadow(0 2px 1px rgba(0,0,0,.25))}
 .bball b{font-size:13.5px}
 .bball small{font-size:11px}
+
+/* 볼 4종은 2×2 로 ( .wr 의 flex 규칙보다 우선 ) */
+.wallet .w .wr.ballrow{display:grid;grid-template-columns:1fr 1fr;gap:0 4px;align-items:center}
+.wallet .w-balls{flex:1.55 1 0}
+.bmini svg{width:16px;height:16px}
+@media (max-width:370px){
+  .wallet .w .wi{font-size:17px}
+  .wallet .w b{font-size:12px}
+  .bmini svg{width:14px;height:14px}
+  .bmini b{font-size:10px}
+}
